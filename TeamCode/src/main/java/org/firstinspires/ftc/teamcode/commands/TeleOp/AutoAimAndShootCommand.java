@@ -95,7 +95,7 @@ public class AutoAimAndShootCommand implements Command {
 
     @Override
     public Set<Subsystem> getRequirements() {
-        return new HashSet<>(Arrays.asList(shooterSubsystem, driveSubsystem, indexerSubsystem));
+        return new HashSet<>(Arrays.asList(shooterSubsystem, driveSubsystem, indexerSubsystem, intakeSubsystem));
     }
 
     @Override
