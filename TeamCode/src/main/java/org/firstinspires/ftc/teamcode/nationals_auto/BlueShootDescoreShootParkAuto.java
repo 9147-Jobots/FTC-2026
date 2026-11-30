@@ -39,7 +39,7 @@ import org.firstinspires.ftc.teamcode.vision.AprilTagTargetGroup;
  * 3. Runs AutoAimAndShootCommand for 5 seconds.
  * 4. Drives Path 3 to park.
  */
-@Autonomous(name="Blue Shoot Descore Auto", group="Blue Alliance")
+@Autonomous(name="Blue Shoot Descore Shoot Park Auto", group="Blue Alliance")
 @SuppressWarnings("unused")
 public class BlueShootDescoreShootParkAuto extends LinearOpMode {
 
