@@ -4,6 +4,10 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMaxCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMinCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoRunIntakeCommand;
@@ -58,9 +62,14 @@ public class Blue2ShootDescoreAutoV2 extends LinearOpMode {
 
         ShooterLookupTable lookupTable = new ShooterLookupTable();
 
-        // Auto Aim Command for Autonomous (uses vision when target detected, defaults to 1.1m fallback)
+        java.util.function.Supplier<Pose2D> autoPoseSupplier = () -> new Pose2D(
+                DistanceUnit.INCH, follower.pose().x(), follower.pose().y(),
+                AngleUnit.RADIANS, follower.pose().heading()
+        );
+
+        // Auto Aim Command for Autonomous (uses vision when target detected, odometry/follower pose otherwise)
         AutoAimAndShootCommand autoAimCommand = new AutoAimAndShootCommand(
-                shooter, drive, indexer, intake, vision, null, gamepad1, lookupTable
+                shooter, drive, indexer, intake, vision, autoPoseSupplier, gamepad1, lookupTable
         );
 
         // Set starting pose from Blue 2 Shoot Park paths

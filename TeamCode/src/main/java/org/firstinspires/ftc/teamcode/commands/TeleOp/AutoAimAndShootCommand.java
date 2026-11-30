@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
  * Command responsible for automatic vision and odometry aiming and 2D-velocity-compensated shooter control:
@@ -48,6 +49,7 @@ public class AutoAimAndShootCommand implements Command {
     private final IntakeSubsystem intakeSubsystem;
     private final AprilTagVisionSubsystem visionSubsystem;
     private final Odometry odometry;
+    private final Supplier<Pose2D> poseSupplier;
     private final Gamepad gamepad;
 
     private final DoubleSupplier distanceSupplierMeters;
@@ -68,13 +70,13 @@ public class AutoAimAndShootCommand implements Command {
     private AimSource lastAimSource = AimSource.ODOMETRY;
     private ShooterState currentState = ShooterState.RAMPING_UP;
 
-    /** Primary Constructor accepting all required subsystems and parameters. */
+    /** Primary Constructor accepting a Supplier<Pose2D> for pose estimation (Pinpoint Odometry or PedroPathing Follower). */
     public AutoAimAndShootCommand(ShooterSubsystem shooterSubsystem,
                                   DriveSubsystem driveSubsystem,
                                   IndexerSubsystem indexerSubsystem,
                                   IntakeSubsystem intakeSubsystem,
                                   AprilTagVisionSubsystem visionSubsystem,
-                                  Odometry odometry,
+                                  Supplier<Pose2D> poseSupplier,
                                   Gamepad gamepad,
                                   ShooterLookupTable lookupTable) {
         this.shooterSubsystem = shooterSubsystem;
@@ -82,7 +84,8 @@ public class AutoAimAndShootCommand implements Command {
         this.indexerSubsystem = indexerSubsystem;
         this.intakeSubsystem = intakeSubsystem;
         this.visionSubsystem = visionSubsystem;
-        this.odometry = odometry;
+        this.odometry = null;
+        this.poseSupplier = poseSupplier;
         this.gamepad = gamepad;
         this.lookupTable = lookupTable;
 
@@ -91,6 +94,19 @@ public class AutoAimAndShootCommand implements Command {
         this.yawOffsetDegreesSupplier = () -> (visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) ?
                 visionSubsystem.getProjectedTargetResult().getYawDegrees() : 0.0;
         this.hasTargetSupplier = () -> visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected();
+    }
+
+    /** Constructor accepting Odometry subsystem directly. */
+    public AutoAimAndShootCommand(ShooterSubsystem shooterSubsystem,
+                                  DriveSubsystem driveSubsystem,
+                                  IndexerSubsystem indexerSubsystem,
+                                  IntakeSubsystem intakeSubsystem,
+                                  AprilTagVisionSubsystem visionSubsystem,
+                                  Odometry odometry,
+                                  Gamepad gamepad,
+                                  ShooterLookupTable lookupTable) {
+        this(shooterSubsystem, driveSubsystem, indexerSubsystem, intakeSubsystem, visionSubsystem,
+                odometry != null ? odometry::getPose : null, gamepad, lookupTable);
     }
 
     @Override
@@ -122,8 +138,8 @@ public class AutoAimAndShootCommand implements Command {
             distanceMeters = hasTarget ? distanceSupplierMeters.getAsDouble() : DEFAULT_FALLBACK_DISTANCE_METERS;
             yawErrorDegrees = hasTarget ? yawOffsetDegreesSupplier.getAsDouble() : 0.0;
         } else {
-            if (odometry != null && odometry.getPose() != null) {
-                Pose2D pose = odometry.getPose();
+            Pose2D pose = poseSupplier != null ? poseSupplier.get() : (odometry != null ? odometry.getPose() : null);
+            if (pose != null) {
                 double robotX = pose.getX(DistanceUnit.METER);
                 double robotY = pose.getY(DistanceUnit.METER);
 
