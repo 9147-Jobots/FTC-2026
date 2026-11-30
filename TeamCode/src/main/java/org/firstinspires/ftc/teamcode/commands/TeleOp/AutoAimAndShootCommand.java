@@ -123,38 +123,46 @@ public class AutoAimAndShootCommand implements Command {
 
     @Override
     public void execute() {
-        // AimSource configured to rely 100% on Odometry
-        AimSource source = AimSource.ODOMETRY;
+        // Select between Vision and Odometry sources using AimSourceSelector method
+        AimSource source = visionSubsystem != null ?
+                AimSourceSelector.selectAimSource(visionSubsystem) :
+                AimSourceSelector.selectAimSource(hasTargetSupplier.getAsBoolean());
         this.lastAimSource = source;
 
         double distanceMeters;
         double yawErrorDegrees;
         boolean hasTarget;
 
-        Pose2D pose = poseSupplier != null ? poseSupplier.get() : (odometry != null ? odometry.getPose() : null);
-        if (pose != null) {
-            double robotX = pose.getX(DistanceUnit.METER);
-            double robotY = pose.getY(DistanceUnit.METER);
-
-            double[] hivePos = getTargetHivePosition(robotX, robotY);
-            double targetHiveX = hivePos[0];
-            double targetHiveY = hivePos[1];
-
-            double dx = targetHiveX - robotX;
-            double dy = targetHiveY - robotY;
-
-            distanceMeters = Math.hypot(dx, dy);
-
-            double targetAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
-            double currentHeadingDeg = pose.getHeading(AngleUnit.DEGREES);
-
-            double headingErrorDeg = AngleUnit.normalizeDegrees(targetAngleDeg - currentHeadingDeg);
-            yawErrorDegrees = -headingErrorDeg;
-            hasTarget = true;
+        if (source.isVision()) {
+            hasTarget = hasTargetSupplier.getAsBoolean();
+            distanceMeters = hasTarget ? distanceSupplierMeters.getAsDouble() : DEFAULT_FALLBACK_DISTANCE_METERS;
+            yawErrorDegrees = hasTarget ? yawOffsetDegreesSupplier.getAsDouble() : 0.0;
         } else {
-            distanceMeters = DEFAULT_FALLBACK_DISTANCE_METERS;
-            yawErrorDegrees = 0.0;
-            hasTarget = false;
+            Pose2D pose = poseSupplier != null ? poseSupplier.get() : (odometry != null ? odometry.getPose() : null);
+            if (pose != null) {
+                double robotX = pose.getX(DistanceUnit.METER);
+                double robotY = pose.getY(DistanceUnit.METER);
+
+                double[] hivePos = getTargetHivePosition(robotX, robotY);
+                double targetHiveX = hivePos[0];
+                double targetHiveY = hivePos[1];
+
+                double dx = targetHiveX - robotX;
+                double dy = targetHiveY - robotY;
+
+                distanceMeters = Math.hypot(dx, dy);
+
+                double targetAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
+                double currentHeadingDeg = pose.getHeading(AngleUnit.DEGREES);
+
+                double headingErrorDeg = AngleUnit.normalizeDegrees(targetAngleDeg - currentHeadingDeg);
+                yawErrorDegrees = -headingErrorDeg;
+                hasTarget = true;
+            } else {
+                distanceMeters = DEFAULT_FALLBACK_DISTANCE_METERS;
+                yawErrorDegrees = 0.0;
+                hasTarget = false;
+            }
         }
 
         // Read real-time low-pass filtered flywheel velocity from subsystem

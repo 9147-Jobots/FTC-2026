@@ -242,9 +242,11 @@ public class TuneTeleOp extends LinearOpMode {
             telemetry.addData("Shooter Ready (isReady)", shooter.isReady());
             telemetry.addData("Current Hood Angle", "%4.1f°", currentHoodDeg);
 
-            telemetry.addLine("--- COPY-PASTE FOR ShooterLookupTable (Odometry 2D) ---");
-            telemetry.addLine(String.format(Locale.US, "addOdometryPoint2D(%.2f, %.0f, %.1f);",
-                    odomDistMeters, targetVelocityTPS, currentHoodDeg));
+            if (targetResult.isTargetDetected()) {
+                telemetry.addLine("--- COPY-PASTE FOR ShooterLookupTable 2D ---");
+                telemetry.addLine(String.format(Locale.US, "addVisionPoint2D(%.2f, %.0f, %.1f);",
+                        visionDistMeters, targetVelocityTPS, currentHoodDeg));
+            }
 
             telemetry.update();
         }

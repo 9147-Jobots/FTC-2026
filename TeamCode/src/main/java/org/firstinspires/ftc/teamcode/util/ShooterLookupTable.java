@@ -276,14 +276,14 @@ public class ShooterLookupTable {
     }
 
     public ShooterTargetState getInterpolatedState(double distance, AimSourceSelector.AimSource source) {
-        if (source != null && source.isVision()) {
-            return getVisionInterpolatedState(distance);
+        if (source != null && source.isOdometry()) {
+            return getOdometryInterpolatedState(distance);
         }
-        return getOdometryInterpolatedState(distance);
+        return getVisionInterpolatedState(distance);
     }
 
     public ShooterTargetState getInterpolatedState(double distance) {
-        return getOdometryInterpolatedState(distance);
+        return getVisionInterpolatedState(distance);
     }
 
     /** Helper: Bilinear interpolation across velocity points at a fixed distance d. */
