@@ -31,25 +31,16 @@ public class AimSourceSelector {
 
     /**
      * Decides between using VISION and ODOMETRY positional values and lookup tables.
-     * Rule: If valid alliance AprilTags are detected and projected by vision, use VISION; otherwise, use ODOMETRY.
-     *
-     * @param visionSubsystem the AprilTag vision subsystem to inspect for active target detections
-     * @return AimSource.VISION if valid target is detected, AimSource.ODOMETRY otherwise.
+     * Configured to always use ODOMETRY for 100% field position tracking.
      */
     public static AimSource selectAimSource(AprilTagVisionSubsystem visionSubsystem) {
-        if (visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) {
-            return AimSource.VISION;
-        }
         return AimSource.ODOMETRY;
     }
 
     /**
-     * Overload for deciding aim source based on a direct boolean check of AprilTag visibility.
-     *
-     * @param hasAprilTags true if AprilTags are visible to vision
-     * @return AimSource.VISION if true, AimSource.ODOMETRY otherwise.
+     * Overload for deciding aim source based on a direct boolean check.
      */
     public static AimSource selectAimSource(boolean hasAprilTags) {
-        return hasAprilTags ? AimSource.VISION : AimSource.ODOMETRY;
+        return AimSource.ODOMETRY;
     }
 }
