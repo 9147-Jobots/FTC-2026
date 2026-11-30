@@ -228,6 +228,19 @@ public class AutoAimAndShootCommand implements Command {
             }
         }
 
+        double[][] candidateHives = (alliance == AprilTagTargetGroup.Alliance.RED) ?
+                new double[][]{
+                        {Constants.RED_HIVE_1_CENTER_X_METERS, Constants.RED_HIVE_1_CENTER_Y_METERS},
+                        {Constants.RED_HIVE_2_CENTER_X_METERS, Constants.RED_HIVE_2_CENTER_Y_METERS}
+                } :
+                new double[][]{
+                        {Constants.BLUE_HIVE_1_CENTER_X_METERS, Constants.BLUE_HIVE_1_CENTER_Y_METERS},
+                        {Constants.BLUE_HIVE_2_CENTER_X_METERS, Constants.BLUE_HIVE_2_CENTER_Y_METERS}
+                };
+
+        double minDistanceSq = Double.MAX_VALUE;
+        double[] closestHive = candidateHives[0];
+
         for (double[] hive : candidateHives) {
             double distSq = Math.pow(hive[0] - robotX, 2) + Math.pow(hive[1] - robotY, 2);
             if (distSq < minDistanceSq) {
