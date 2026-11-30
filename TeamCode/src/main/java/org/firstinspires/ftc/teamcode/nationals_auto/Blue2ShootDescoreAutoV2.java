@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.subsystems.DescorerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IndexerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.Odometry;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
 import org.firstinspires.ftc.teamcode.util.ShooterLookupTable;
 import org.firstinspires.ftc.teamcode.vision.AprilTagTargetGroup;
@@ -57,19 +58,18 @@ public class Blue2ShootDescoreAutoV2 extends LinearOpMode {
         Follower follower = Constants.create(hardwareMap);
         Blue2FlowerShootParkPathV2 autoPaths = new Blue2FlowerShootParkPathV2();
 
+        // Initialize Odometry with starting pose from Blue 2 Shoot Park V2 path
+        Pose2D autoStartPose = new Pose2D(DistanceUnit.INCH, autoPaths.start.x(), autoPaths.start.y(), AngleUnit.RADIANS, autoPaths.start.heading());
+        Odometry odometry = new Odometry(hardwareMap, telemetry, autoStartPose);
+
         // Configure Blue Alliance vision target group
         vision.setActiveAlliance(AprilTagTargetGroup.Alliance.BLUE);
 
         ShooterLookupTable lookupTable = new ShooterLookupTable();
 
-        java.util.function.Supplier<Pose2D> autoPoseSupplier = () -> new Pose2D(
-                DistanceUnit.INCH, follower.pose().x(), follower.pose().y(),
-                AngleUnit.RADIANS, follower.pose().heading()
-        );
-
-        // Auto Aim Command for Autonomous (uses vision when target detected, odometry/follower pose otherwise)
+        // Auto Aim Command for Autonomous (uses vision when target detected, Pinpoint Odometry subsystem otherwise)
         AutoAimAndShootCommand autoAimCommand = new AutoAimAndShootCommand(
-                shooter, drive, indexer, intake, vision, autoPoseSupplier, gamepad1, lookupTable
+                shooter, drive, indexer, intake, vision, odometry, gamepad1, lookupTable
         );
 
         // Set starting pose from Blue 2 Shoot Park paths
