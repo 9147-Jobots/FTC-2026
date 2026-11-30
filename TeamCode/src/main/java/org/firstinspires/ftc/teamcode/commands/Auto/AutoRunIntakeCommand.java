@@ -1,22 +1,21 @@
 package org.firstinspires.ftc.teamcode.commands.Auto;
 
-import com.qualcomm.robotcore.util.ElapsedTime;
-
 import org.firstinspires.ftc.teamcode.framework.Command;
 import org.firstinspires.ftc.teamcode.framework.Subsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IndexerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 
-import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Command responsible for running the intake (while keeping the indexer stopped) for a specified duration (default 5 seconds) in autonomous.
+ * Command responsible for running the intake and indexer for autonomous routines.
  */
 @SuppressWarnings("unused")
 public class AutoRunIntakeCommand implements Command {
     private final IntakeSubsystem intakeSubsystem;
-    private  final IndexerSubsystem indexerSubsystem;
+    private final IndexerSubsystem indexerSubsystem;
 
     public AutoRunIntakeCommand(IntakeSubsystem intakeSubsystem, IndexerSubsystem indexerSubsystem) {
         this.intakeSubsystem = intakeSubsystem;
@@ -25,12 +24,13 @@ public class AutoRunIntakeCommand implements Command {
 
     @Override
     public Set<Subsystem> getRequirements() {
-        return Collections.singleton(intakeSubsystem);
+        return new HashSet<>(Arrays.asList(intakeSubsystem, indexerSubsystem));
     }
 
     @Override
     public void init() {
-        intakeSubsystem.runIntake(); indexerSubsystem.runIndexer(1);
+        intakeSubsystem.runIntake();
+        indexerSubsystem.runIndexer(1.0);
     }
 
     @Override
