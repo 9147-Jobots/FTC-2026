@@ -13,8 +13,8 @@ import org.firstinspires.ftc.teamcode.framework.SubsystemBase;
 @SuppressWarnings("unused")
 public class DescorerSubsystem extends SubsystemBase {
     public static final double DESCORER_SERVO_RANGE_DEGREES = 300.0;
-    public static final double DESCORER_MIN_ANGLE_DEGREES = 75.0;
-    public static final double DESCORER_MAX_ANGLE_DEGREES = 180.0;
+    public static final double DESCORER_MIN_ANGLE_DEGREES = 80.0;
+    public static final double DESCORER_MAX_ANGLE_DEGREES = 185.0;
 
     public static final double DESCORER_MIN_POSITION = DESCORER_MIN_ANGLE_DEGREES / DESCORER_SERVO_RANGE_DEGREES; // 0.25 (75°)
     public static final double DESCORER_MAX_POSITION = DESCORER_MAX_ANGLE_DEGREES / DESCORER_SERVO_RANGE_DEGREES; // 0.60 (180°)
