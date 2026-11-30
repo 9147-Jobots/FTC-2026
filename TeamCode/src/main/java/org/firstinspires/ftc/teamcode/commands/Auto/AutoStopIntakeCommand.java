@@ -5,11 +5,12 @@ import org.firstinspires.ftc.teamcode.framework.Subsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IndexerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 
-import java.util.Collections;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Command responsible for running the intake (while keeping the indexer stopped) for a specified duration (default 5 seconds) in autonomous.
+ * Command responsible for stopping the intake and indexer for autonomous routines.
  */
 @SuppressWarnings("unused")
 public class AutoStopIntakeCommand implements Command {
@@ -23,12 +24,13 @@ public class AutoStopIntakeCommand implements Command {
 
     @Override
     public Set<Subsystem> getRequirements() {
-        return Collections.singleton(intakeSubsystem);
+        return new HashSet<>(Arrays.asList(intakeSubsystem, indexerSubsystem));
     }
 
     @Override
     public void init() {
-        intakeSubsystem.stopIntake(); indexerSubsystem.stopIndexer();
+        intakeSubsystem.stopIntake();
+        indexerSubsystem.stopIndexer();
     }
 
     @Override

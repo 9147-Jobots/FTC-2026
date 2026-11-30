@@ -19,8 +19,8 @@ import org.firstinspires.ftc.teamcode.util.ShooterLookupTable;
 @Config
 @SuppressWarnings("unused")
 public class ShooterSubsystem extends SubsystemBase {
-    public static double kS = 2.0105;                  // Static friction feedforward offset (volts)
-    public static double kV = 0.005133;               // Velocity feedforward gain (volts per TPS)
+    public static double kS = 1.9835;                  // Static friction feedforward offset (volts)
+    public static double kV = 0.005056;               // Velocity feedforward gain (volts per TPS)
     public static double kP = 0.005;               // Proportional feedback gain
     public static double kI = 0.0;                  // Integral feedback gain
     public static double VELOCITY_TOLERANCE_TPS = 50.0;     // Velocity error tolerance threshold for ready check
