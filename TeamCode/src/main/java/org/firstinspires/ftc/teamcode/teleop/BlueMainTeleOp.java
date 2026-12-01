@@ -8,6 +8,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.AutoAimAndShootCommand;
+import org.firstinspires.ftc.teamcode.commands.TeleOp.ShooterRampUpCommand;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.TeleOpDescorerCommand;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.TeleOpDriveCommand;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.TeleOpRunIndexerCommand;
@@ -63,12 +64,16 @@ public class BlueMainTeleOp extends LinearOpMode {
         AutoAimAndShootCommand autoAimCommand = new AutoAimAndShootCommand(
                 shooter, drive, indexer, intake, vision, odometry, gamepad1, lookupTable
         );
+        ShooterRampUpCommand shooterRampUpCommand = new ShooterRampUpCommand(
+                shooter, vision, odometry, lookupTable
+        );
 
         // Pre-match initialization loop
         while (!isStarted() && !isStopRequested()) {
             telemetry.addData("Status", "Blue Main TeleOp Initialized - Press START when ready");
             telemetry.addData("Alliance", "%s Alliance", vision.getActiveAlliance());
             telemetry.addData("Auto-Aim Control", "Hold Gamepad 1 Right Trigger to Auto-Aim & Shoot");
+            telemetry.addData("Shooter Pre-Spin", "Hold Gamepad 1 Right Bumper to Pre-Spin Shooter");
             telemetry.update();
 
             sleep(20);
@@ -77,18 +82,33 @@ public class BlueMainTeleOp extends LinearOpMode {
         runtime.reset();
 
         boolean autoAimActive = false;
+        boolean shooterRampUpActive = false;
         boolean lastXPressed = false;
 
         // Run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
-            // Activate Auto-Aim while Right Trigger is held
+            // Activate Auto-Aim while Right Trigger is held (overrides shooter ramp-up)
             boolean triggerPressed = gamepad1.right_trigger > 0.2;
             if (triggerPressed && !autoAimActive) {
+                if (shooterRampUpActive) {
+                    CommandScheduler.getInstance().cancel(shooterRampUpCommand);
+                    shooterRampUpActive = false;
+                }
                 CommandScheduler.getInstance().schedule(autoAimCommand);
                 autoAimActive = true;
             } else if (!triggerPressed && autoAimActive) {
                 CommandScheduler.getInstance().cancel(autoAimCommand);
                 autoAimActive = false;
+            }
+
+            // Dynamic Shooter Pre-spin while Right Bumper is held (only when Auto-Aim trigger is NOT held)
+            boolean rightBumperPressed = gamepad1.right_bumper && !triggerPressed;
+            if (rightBumperPressed && !shooterRampUpActive) {
+                CommandScheduler.getInstance().schedule(shooterRampUpCommand);
+                shooterRampUpActive = true;
+            } else if (!rightBumperPressed && shooterRampUpActive) {
+                CommandScheduler.getInstance().cancel(shooterRampUpCommand);
+                shooterRampUpActive = false;
             }
 
             // Reset IMU driver heading orientation on rising edge of Gamepad 1 X button

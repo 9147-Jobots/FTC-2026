@@ -212,6 +212,11 @@ public class AutoAimAndShootCommand implements Command {
 
     /** Resolves target Hive center (X, Y in meters). */
     private double[] getTargetHivePosition(double robotX, double robotY) {
+        return resolveTargetHivePosition(visionSubsystem, robotX, robotY);
+    }
+
+    /** Public static helper to resolve target Hive center (X, Y in meters) for any command. */
+    public static double[] resolveTargetHivePosition(AprilTagVisionSubsystem visionSubsystem, double robotX, double robotY) {
         AprilTagTargetGroup.Alliance alliance = (visionSubsystem != null) ? visionSubsystem.getActiveAlliance() : AprilTagTargetGroup.Alliance.BLUE;
         AprilTagTargetGroup targetGroup = (visionSubsystem != null) ? visionSubsystem.getActiveTargetGroup() : null;
 
