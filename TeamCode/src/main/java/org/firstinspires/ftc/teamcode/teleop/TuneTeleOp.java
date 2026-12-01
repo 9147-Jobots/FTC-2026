@@ -244,7 +244,7 @@ public class TuneTeleOp extends LinearOpMode {
 
             if (targetResult.isTargetDetected()) {
                 telemetry.addLine("--- COPY-PASTE FOR ShooterLookupTable 2D ---");
-                telemetry.addLine(String.format(Locale.US, "addVisionPoint2D(%.2f, %.0f, %.1f);",
+                telemetry.addLine(String.format(Locale.US, "addPoint2D(%.2f, %.0f, %.1f);",
                         visionDistMeters, targetVelocityTPS, currentHoodDeg));
             }
 

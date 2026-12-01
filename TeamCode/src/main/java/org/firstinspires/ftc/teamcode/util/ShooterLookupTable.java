@@ -12,7 +12,6 @@ import java.util.TreeSet;
 /**
  * Utility for source-agnostic 2D Bilinear Interpolation of shooter hood angle (degrees) based on target distance (meters)
  * AND actual low-pass filtered flywheel velocity (ticks/sec).
- * Both AprilTag Vision and Pinpoint Odometry distance inputs evaluate against the single unified dataset.
  */
 @SuppressWarnings("unused")
 public class ShooterLookupTable {
@@ -137,24 +136,9 @@ public class ShooterLookupTable {
         points2D.add(new Shooter2DPoint(distance, flywheelVelocity, hoodAngleDegrees));
     }
 
-    /** Alias method for backward compatibility. */
-    public void addVisionPoint2D(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
-    }
-
-    /** Alias method for backward compatibility. */
-    public void addOdometryPoint2D(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
-    }
-
-    /** Legacy alias method for adding calibration point. */
-    public void addPoint(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
-    }
-
     /**
      * Primary 2D Bilinear Interpolation method. Given target distance (meters) and current flywheel velocity (TPS),
-     * computes nominal flywheel velocity setpoint and 2D-interpolated dynamic hood angle from the unified dataset.
+     * computes nominal flywheel velocity setpoint and 2D-interpolated dynamic hood angle from the dataset.
      */
     public ShooterTargetState get2DInterpolatedState(double distance, double currentVelocity) {
         if (points2D.isEmpty()) {
@@ -176,16 +160,12 @@ public class ShooterLookupTable {
         double clampedDist = Math.max(distances.get(0), Math.min(distances.get(distances.size() - 1), distance));
 
         // Find bounding distance interval [d1, d2]
-        double d1 = distances.get(0);
-        double d2 = distances.get(distances.size() - 1);
-
-        for (int i = 0; i < distances.size() - 1; i++) {
-            if (clampedDist >= distances.get(i) && clampedDist <= distances.get(i + 1)) {
-                d1 = distances.get(i);
-                d2 = distances.get(i + 1);
-                break;
-            }
+        int idx = 0;
+        while (idx < distances.size() - 1 && clampedDist > distances.get(idx + 1)) {
+            idx++;
         }
+        double d1 = distances.get(idx);
+        double d2 = (idx + 1 < distances.size()) ? distances.get(idx + 1) : d1;
 
         // 2. Interpolate 1D nominal target state at distance d1 and d2
         ShooterTargetState nominalD1 = getNominalStateAtExactDistance(points2D, d1);
@@ -204,28 +184,9 @@ public class ShooterLookupTable {
         return new ShooterTargetState(clampedDist, nominalVel, nominalHood, dynamicHood);
     }
 
-    /** Compatibility wrapper accepting AimSource. */
+    /** Compatibility overload accepting AimSource. */
     public ShooterTargetState get2DInterpolatedState(double distance, double currentVelocity, AimSourceSelector.AimSource source) {
         return get2DInterpolatedState(distance, currentVelocity);
-    }
-
-    /** Returns interpolated 2D state. */
-    public ShooterTargetState getVisionInterpolatedState(double distance, double currentVelocity) {
-        return get2DInterpolatedState(distance, currentVelocity);
-    }
-
-    /** Returns interpolated 2D state. */
-    public ShooterTargetState getOdometryInterpolatedState(double distance, double currentVelocity) {
-        return get2DInterpolatedState(distance, currentVelocity);
-    }
-
-    /** 1D interpolation compatibility wrappers (uses nominal velocity as current velocity). */
-    public ShooterTargetState getVisionInterpolatedState(double distance) {
-        return getInterpolatedState(distance);
-    }
-
-    public ShooterTargetState getOdometryInterpolatedState(double distance) {
-        return getInterpolatedState(distance);
     }
 
     public ShooterTargetState getInterpolatedState(double distance, AimSourceSelector.AimSource source) {
@@ -287,7 +248,6 @@ public class ShooterLookupTable {
         if (slice.isEmpty()) {
             return new ShooterTargetState(targetDistance, 1400.0, 180.0, 180.0);
         }
-        // Highest velocity point in slice represents nominal state (provides maximum buffer for shooting)
         slice.sort(Comparator.comparingDouble(Shooter2DPoint::getFlywheelVelocity));
         Shooter2DPoint nominal = slice.get(slice.size() - 1);
         return new ShooterTargetState(targetDistance, nominal.getFlywheelVelocity(), nominal.getHoodAngleDegrees(), nominal.getHoodAngleDegrees());
@@ -328,13 +288,5 @@ public class ShooterLookupTable {
 
     public List<Shooter2DPoint> getPoints2D() {
         return Collections.unmodifiableList(new ArrayList<>(points2D));
-    }
-
-    public List<Shooter2DPoint> getVisionPoints2D() {
-        return getPoints2D();
-    }
-
-    public List<Shooter2DPoint> getOdometryPoints2D() {
-        return getPoints2D();
     }
 }
