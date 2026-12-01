@@ -51,7 +51,6 @@ public class BlueShootDescoreShootParkAuto extends LinearOpMode {
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap, telemetry);
         IndexerSubsystem indexer = new IndexerSubsystem(hardwareMap, telemetry);
         IntakeSubsystem intake = new IntakeSubsystem(hardwareMap, telemetry);
-        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry);
         DescorerSubsystem descorer = new DescorerSubsystem(hardwareMap, telemetry);
 
         Follower follower = Constants.create(hardwareMap);
@@ -60,6 +59,7 @@ public class BlueShootDescoreShootParkAuto extends LinearOpMode {
         // Initialize Odometry with starting pose from Blue Flower Shoot Park path
         Pose2D autoStartPose = new Pose2D(DistanceUnit.INCH, autoPaths.start.x(), autoPaths.start.y(), AngleUnit.RADIANS, autoPaths.start.heading());
         Odometry odometry = new Odometry(hardwareMap, telemetry, autoStartPose);
+        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry, odometry);
 
         // Configure Blue Alliance vision target group
         vision.setActiveAlliance(AprilTagTargetGroup.Alliance.BLUE);

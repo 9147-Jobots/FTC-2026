@@ -3,33 +3,24 @@ package org.firstinspires.ftc.teamcode.commands.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.framework.Command;
 import org.firstinspires.ftc.teamcode.framework.Subsystem;
-import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.AprilTagVisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IndexerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.Odometry;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
-import org.firstinspires.ftc.teamcode.util.AimSourceSelector;
 import org.firstinspires.ftc.teamcode.util.AimSourceSelector.AimSource;
 import org.firstinspires.ftc.teamcode.util.ShooterLookupTable;
-import org.firstinspires.ftc.teamcode.vision.AprilTagTargetGroup;
 
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.DoubleSupplier;
 
 /**
  * Command responsible for automatic vision and odometry aiming and 2D-velocity-compensated shooter control:
- * - Uses AimSourceSelector to decide between Vision and Odometry aiming sources.
- * - Computes projected target distance & yaw offset.
+ * - Queries AprilTagVisionSubsystem for hybrid distance and trusted vision yaw offsets.
  * - Manages a 2-State Machine: RAMPING_UP and ACTIVE_SHOOTING.
  * - RAMPING_UP: Holds hood at nominal angle until flywheel velocity & heading targets are ready.
  * - ACTIVE_SHOOTING: Uses 2D bilinear interpolation to continuously adjust hood angle for real-time measured velocity sags without pausing.
@@ -49,10 +40,6 @@ public class AutoAimAndShootCommand implements Command {
     private final AprilTagVisionSubsystem visionSubsystem;
     private final Odometry odometry;
     private final Gamepad gamepad;
-
-    private final DoubleSupplier distanceSupplierMeters;
-    private final DoubleSupplier yawOffsetDegreesSupplier;
-    private final BooleanSupplier hasTargetSupplier;
     private final ShooterLookupTable lookupTable;
 
     private final ElapsedTime commandTimer = new ElapsedTime();
@@ -85,12 +72,6 @@ public class AutoAimAndShootCommand implements Command {
         this.odometry = odometry;
         this.gamepad = gamepad;
         this.lookupTable = lookupTable;
-
-        this.distanceSupplierMeters = () -> (visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) ?
-                visionSubsystem.getProjectedTargetResult().getDistanceMeters() : DEFAULT_FALLBACK_DISTANCE_METERS;
-        this.yawOffsetDegreesSupplier = () -> (visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) ?
-                visionSubsystem.getProjectedTargetResult().getYawDegrees() : 0.0;
-        this.hasTargetSupplier = () -> visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected();
     }
 
     @Override
@@ -107,47 +88,12 @@ public class AutoAimAndShootCommand implements Command {
 
     @Override
     public void execute() {
-        // Select between Vision and Odometry sources using AimSourceSelector method
-        AimSource source = visionSubsystem != null ?
-                AimSourceSelector.selectAimSource(visionSubsystem) :
-                AimSourceSelector.selectAimSource(hasTargetSupplier.getAsBoolean());
+        AimSource source = (visionSubsystem != null) ? visionSubsystem.getAimSource(odometry) : AimSource.ODOMETRY;
         this.lastAimSource = source;
 
-        double distanceMeters;
-        double yawErrorDegrees;
-        boolean hasTarget;
-
-        if (source.isVision()) {
-            hasTarget = hasTargetSupplier.getAsBoolean();
-            distanceMeters = hasTarget ? distanceSupplierMeters.getAsDouble() : DEFAULT_FALLBACK_DISTANCE_METERS;
-            yawErrorDegrees = hasTarget ? yawOffsetDegreesSupplier.getAsDouble() : 0.0;
-        } else {
-            Pose2D pose = odometry != null ? odometry.getPose() : null;
-            if (pose != null) {
-                double robotX = pose.getX(DistanceUnit.METER);
-                double robotY = pose.getY(DistanceUnit.METER);
-
-                double[] hivePos = getTargetHivePosition(robotX, robotY);
-                double targetHiveX = hivePos[0];
-                double targetHiveY = hivePos[1];
-
-                double dx = targetHiveX - robotX;
-                double dy = targetHiveY - robotY;
-
-                distanceMeters = Math.hypot(dx, dy);
-
-                double targetAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
-                double currentHeadingDeg = pose.getHeading(AngleUnit.DEGREES);
-
-                double headingErrorDeg = AngleUnit.normalizeDegrees(targetAngleDeg - currentHeadingDeg);
-                yawErrorDegrees = -headingErrorDeg;
-                hasTarget = true;
-            } else {
-                distanceMeters = DEFAULT_FALLBACK_DISTANCE_METERS;
-                yawErrorDegrees = 0.0;
-                hasTarget = false;
-            }
-        }
+        double distanceMeters = (visionSubsystem != null) ? visionSubsystem.getTargetDistanceMeters(odometry) : DEFAULT_FALLBACK_DISTANCE_METERS;
+        double yawErrorDegrees = (visionSubsystem != null) ? visionSubsystem.getTargetYawDegrees(odometry) : 0.0;
+        boolean hasTarget = (visionSubsystem != null) && visionSubsystem.hasValidTarget(odometry);
 
         // Read real-time low-pass filtered flywheel velocity from subsystem
         double actualVelocity = shooterSubsystem.getFlywheelVelocity();
@@ -210,59 +156,16 @@ public class AutoAimAndShootCommand implements Command {
         autoFeedingActive = false;
     }
 
-    /** Resolves target Hive center (X, Y in meters). */
-    private double[] getTargetHivePosition(double robotX, double robotY) {
-        return resolveTargetHivePosition(visionSubsystem, robotX, robotY);
-    }
-
-    /** Public static helper to resolve target Hive center (X, Y in meters) for any command. */
-    public static double[] resolveTargetHivePosition(AprilTagVisionSubsystem visionSubsystem, double robotX, double robotY) {
-        AprilTagTargetGroup.Alliance alliance = (visionSubsystem != null) ? visionSubsystem.getActiveAlliance() : AprilTagTargetGroup.Alliance.BLUE;
-        AprilTagTargetGroup targetGroup = (visionSubsystem != null) ? visionSubsystem.getActiveTargetGroup() : null;
-
-        if (targetGroup != null) {
-            switch (targetGroup) {
-                case BLUE_GROUP_1:
-                    return new double[]{Constants.BLUE_HIVE_1_CENTER_X_METERS, Constants.BLUE_HIVE_1_CENTER_Y_METERS};
-                case BLUE_GROUP_2:
-                    return new double[]{Constants.BLUE_HIVE_2_CENTER_X_METERS, Constants.BLUE_HIVE_2_CENTER_Y_METERS};
-                case RED_GROUP_1:
-                    return new double[]{Constants.RED_HIVE_1_CENTER_X_METERS, Constants.RED_HIVE_1_CENTER_Y_METERS};
-                case RED_GROUP_2:
-                    return new double[]{Constants.RED_HIVE_2_CENTER_X_METERS, Constants.RED_HIVE_2_CENTER_Y_METERS};
-            }
-        }
-
-        double[][] candidateHives = (alliance == AprilTagTargetGroup.Alliance.RED) ?
-                new double[][]{
-                        {Constants.RED_HIVE_1_CENTER_X_METERS, Constants.RED_HIVE_1_CENTER_Y_METERS},
-                        {Constants.RED_HIVE_2_CENTER_X_METERS, Constants.RED_HIVE_2_CENTER_Y_METERS}
-                } :
-                new double[][]{
-                        {Constants.BLUE_HIVE_1_CENTER_X_METERS, Constants.BLUE_HIVE_1_CENTER_Y_METERS},
-                        {Constants.BLUE_HIVE_2_CENTER_X_METERS, Constants.BLUE_HIVE_2_CENTER_Y_METERS}
-                };
-
-        double minDistanceSq = Double.MAX_VALUE;
-        double[] closestHive = candidateHives[0];
-
-        for (double[] hive : candidateHives) {
-            double distSq = Math.pow(hive[0] - robotX, 2) + Math.pow(hive[1] - robotY, 2);
-            if (distSq < minDistanceSq) {
-                minDistanceSq = distSq;
-                closestHive = hive;
-            }
-        }
-
-        return closestHive;
-    }
-
     public AimSource getActiveAimSource() {
         return lastAimSource;
     }
 
     public ShooterState getShooterState() {
         return currentState;
+    }
+
+    public boolean isAutoFeedingActive() {
+        return autoFeedingActive;
     }
 
     @Override

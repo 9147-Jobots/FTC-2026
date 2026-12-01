@@ -75,7 +75,7 @@ public class TuneTeleOp extends LinearOpMode {
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap, telemetry);
         shooter.setHoodAngleDegrees(180.0);
         IndexerSubsystem indexer = new IndexerSubsystem(hardwareMap, telemetry);
-        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry);
+        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry, odometry);
 
         ShooterLookupTable lookupTable = new ShooterLookupTable();
         AutoAimAndShootCommand autoAimCommand = new AutoAimAndShootCommand(

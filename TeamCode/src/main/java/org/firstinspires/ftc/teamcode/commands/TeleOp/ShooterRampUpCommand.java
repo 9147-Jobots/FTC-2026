@@ -1,13 +1,10 @@
 package org.firstinspires.ftc.teamcode.commands.TeleOp;
 
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.framework.Command;
 import org.firstinspires.ftc.teamcode.framework.Subsystem;
 import org.firstinspires.ftc.teamcode.subsystems.AprilTagVisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.Odometry;
 import org.firstinspires.ftc.teamcode.subsystems.ShooterSubsystem;
-import org.firstinspires.ftc.teamcode.util.AimSourceSelector;
 import org.firstinspires.ftc.teamcode.util.AimSourceSelector.AimSource;
 import org.firstinspires.ftc.teamcode.util.ShooterLookupTable;
 
@@ -68,27 +65,8 @@ public class ShooterRampUpCommand implements Command {
             return;
         }
 
-        // Determine aiming source (Vision or Odometry)
-        AimSource source = visionSubsystem != null ?
-                AimSourceSelector.selectAimSource(visionSubsystem) :
-                AimSourceSelector.selectAimSource(false);
-
-        double distanceMeters;
-        if (source.isVision() && visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) {
-            distanceMeters = visionSubsystem.getProjectedTargetResult().getDistanceMeters();
-        } else if (odometry != null) {
-            Pose2D pose = odometry.getPose();
-            if (pose != null) {
-                double robotX = pose.getX(DistanceUnit.METER);
-                double robotY = pose.getY(DistanceUnit.METER);
-                double[] hivePos = AutoAimAndShootCommand.resolveTargetHivePosition(visionSubsystem, robotX, robotY);
-                distanceMeters = Math.hypot(hivePos[0] - robotX, hivePos[1] - robotY);
-            } else {
-                distanceMeters = AutoAimAndShootCommand.DEFAULT_FALLBACK_DISTANCE_METERS;
-            }
-        } else {
-            distanceMeters = AutoAimAndShootCommand.DEFAULT_FALLBACK_DISTANCE_METERS;
-        }
+        AimSource source = (visionSubsystem != null) ? visionSubsystem.getAimSource(odometry) : AimSource.ODOMETRY;
+        double distanceMeters = (visionSubsystem != null) ? visionSubsystem.getTargetDistanceMeters(odometry) : AutoAimAndShootCommand.DEFAULT_FALLBACK_DISTANCE_METERS;
 
         // Query lookup table for nominal target state at calculated distance
         ShooterLookupTable activeTable = (lookupTable != null) ? lookupTable : new ShooterLookupTable();

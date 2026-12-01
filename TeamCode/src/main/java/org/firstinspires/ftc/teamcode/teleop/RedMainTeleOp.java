@@ -47,7 +47,7 @@ public class RedMainTeleOp extends LinearOpMode {
         IntakeSubsystem intake = new IntakeSubsystem(hardwareMap, telemetry);
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap, telemetry);
         IndexerSubsystem indexer = new IndexerSubsystem(hardwareMap, telemetry);
-        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry);
+        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry, odometry);
         DescorerSubsystem descorer = new DescorerSubsystem(hardwareMap, telemetry);
 
         // Pre-configure Red Alliance target tracking

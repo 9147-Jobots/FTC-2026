@@ -1,46 +1,52 @@
 package org.firstinspires.ftc.teamcode.util;
 
+import com.acmerobotics.dashboard.config.Config;
 import org.firstinspires.ftc.teamcode.subsystems.AprilTagVisionSubsystem;
 
 /**
  * Selective system decider between Vision and Odometry target tracking applications.
+ * Vision distance is used under 0.8m threshold; Odometry distance is used at or above 0.8m.
  */
+@Config
 public class AimSourceSelector {
 
-    /**
-     * Enum return value representing the active decider choice between Vision and Odometry.
-     */
+    public static double VISION_DISTANCE_CUTOFF_METERS = 0.8;
+
     public enum AimSource {
         VISION,
         ODOMETRY;
 
-        /**
-         * Simple boolean check to decide if Vision is selected.
-         */
         public boolean isVision() {
             return this == VISION;
         }
 
-        /**
-         * Simple boolean check to decide if Odometry is selected.
-         */
         public boolean isOdometry() {
             return this == ODOMETRY;
         }
     }
 
     /**
-     * Decides between using VISION and ODOMETRY positional values and lookup tables.
-     * Configured to always use ODOMETRY for 100% field position tracking.
+     * Decides distance aim source: returns VISION if target is detected and distance < 0.8m; otherwise ODOMETRY.
      */
     public static AimSource selectAimSource(AprilTagVisionSubsystem visionSubsystem) {
+        if (visionSubsystem != null && visionSubsystem.getProjectedTargetResult().isTargetDetected()) {
+            double visionDist = visionSubsystem.getProjectedTargetResult().getDistanceMeters();
+            if (visionDist < VISION_DISTANCE_CUTOFF_METERS) {
+                return AimSource.VISION;
+            }
+        }
         return AimSource.ODOMETRY;
     }
 
-    /**
-     * Overload for deciding aim source based on a direct boolean check.
-     */
-    public static AimSource selectAimSource(boolean hasAprilTags) {
+    /** Overload accepting explicit detection and distance. */
+    public static AimSource selectAimSource(boolean hasAprilTags, double visionDistanceMeters) {
+        if (hasAprilTags && visionDistanceMeters < VISION_DISTANCE_CUTOFF_METERS) {
+            return AimSource.VISION;
+        }
         return AimSource.ODOMETRY;
+    }
+
+    public static AimSource selectAimSource(boolean hasAprilTags) {
+        return hasAprilTags ? AimSource.VISION : AimSource.ODOMETRY;
     }
 }

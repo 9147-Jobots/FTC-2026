@@ -7,7 +7,11 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.framework.SubsystemBase;
+import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.util.AimSourceSelector;
+import org.firstinspires.ftc.teamcode.util.AimSourceSelector.AimSource;
 import org.firstinspires.ftc.teamcode.vision.AprilTagTargetGroup;
 import org.firstinspires.ftc.teamcode.vision.VisionTargetResult;
 import org.firstinspires.ftc.vision.VisionPortal;
@@ -19,11 +23,11 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Subsystem responsible for AprilTag detection, tag group filtering (TAG_36h11),
  * 50° camera pitch 3D rotation, and floor-projected center target estimation.
+ * Active target Hive is determined via Pinpoint Odometry field pose.
  */
 @SuppressWarnings({"unused", "ReassignedVariable"})
 public class AprilTagVisionSubsystem extends SubsystemBase {
@@ -31,9 +35,10 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
     private final Telemetry telemetry;
     private final AprilTagProcessor aprilTagProcessor;
     private final VisionPortal visionPortal;
+    private final Odometry odometry;
 
     private AprilTagTargetGroup.Alliance activeAlliance = AprilTagTargetGroup.Alliance.BLUE;
-    private AprilTagTargetGroup activeTargetGroup = null; // null means any group matching active alliance
+    private AprilTagTargetGroup activeTargetGroup = null; // null means resolve active group from Odometry pose
 
     // Camera mount pitch orientation angle (50.0 degrees tilted upwards from horizontal floor)
     public static double CAMERA_PITCH_DEGREES = 50.0;
@@ -42,14 +47,11 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
 
     private VisionTargetResult latestProjectedResult = VisionTargetResult.noTarget();
 
-    public AprilTagVisionSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
-        this(hardwareMap, telemetry, "Camera1");
-    }
-
-    public AprilTagVisionSubsystem(HardwareMap hardwareMap, Telemetry telemetry, String webcamName) {
+    public AprilTagVisionSubsystem(HardwareMap hardwareMap, Telemetry telemetry, Odometry odometry) {
         super();
 
         this.telemetry = telemetry;
+        this.odometry = odometry;
 
         // Build Custom AprilTag Library registering team tags 30-45 with exact 3.25 inch tag size
         AprilTagLibrary.Builder libraryBuilder = new AprilTagLibrary.Builder();
@@ -71,15 +73,34 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
                 .setLensIntrinsics(900.0, 900.0, 640.0, 400.0)
                 .build();
 
-        // Use VisionPortal.Builder to configure 1280x800 high-resolution MJPEG stream format
+        // Use VisionPortal.Builder to configure 1280x800 high-resolution MJPEG stream format on Camera1
         VisionPortal.Builder builder = new VisionPortal.Builder();
-        builder.setCamera(hardwareMap.get(WebcamName.class, webcamName));
+        builder.setCamera(hardwareMap.get(WebcamName.class, "Camera1"));
         builder.addProcessor(aprilTagProcessor);
         builder.setCameraResolution(new Size(1280, 800));
         builder.setStreamFormat(VisionPortal.StreamFormat.MJPEG);
         builder.enableLiveView(true);
 
         visionPortal = builder.build();
+    }
+
+    /**
+     * Resolves the active target Hive group from Odometry field pose (closest Hive center to robot).
+     */
+    public static AprilTagTargetGroup resolveTargetGroupFromOdometry(double robotX, double robotY, AprilTagTargetGroup.Alliance alliance) {
+        if (alliance == AprilTagTargetGroup.Alliance.RED) {
+            double distSq1 = Math.pow(Constants.RED_HIVE_1_CENTER_X_METERS - robotX, 2)
+                    + Math.pow(Constants.RED_HIVE_1_CENTER_Y_METERS - robotY, 2);
+            double distSq2 = Math.pow(Constants.RED_HIVE_2_CENTER_X_METERS - robotX, 2)
+                    + Math.pow(Constants.RED_HIVE_2_CENTER_Y_METERS - robotY, 2);
+            return (distSq1 <= distSq2) ? AprilTagTargetGroup.RED_GROUP_1 : AprilTagTargetGroup.RED_GROUP_2;
+        } else {
+            double distSq1 = Math.pow(Constants.BLUE_HIVE_1_CENTER_X_METERS - robotX, 2)
+                    + Math.pow(Constants.BLUE_HIVE_1_CENTER_Y_METERS - robotY, 2);
+            double distSq2 = Math.pow(Constants.BLUE_HIVE_2_CENTER_X_METERS - robotX, 2)
+                    + Math.pow(Constants.BLUE_HIVE_2_CENTER_Y_METERS - robotY, 2);
+            return (distSq1 <= distSq2) ? AprilTagTargetGroup.BLUE_GROUP_1 : AprilTagTargetGroup.BLUE_GROUP_2;
+        }
     }
 
     /**
@@ -131,30 +152,14 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
         double cosPitch = Math.cos(pitchRad);
         double sinPitch = Math.sin(pitchRad);
 
-        // Find the closest group matching active alliance (or use explicitly activeTargetGroup)
+        // Determine active target group: if explicitly set, use it; otherwise ALWAYS resolve from Odometry field pose
         AprilTagTargetGroup selectedGroup = activeTargetGroup;
-        if (selectedGroup == null) {
-            double minGroupRange = Double.MAX_VALUE;
-            for (AprilTagDetection detection : detections) {
-                if (!(detection instanceof AprilTagSingleDetection)) continue;
-                AprilTagSingleDetection singleDetection = (AprilTagSingleDetection) detection;
-
-                String poseStatus = (singleDetection.ftcPose != null) ?
-                        String.format(Locale.US, "Range %.1fin, Yaw %.1f°", singleDetection.ftcPose.range, singleDetection.ftcPose.yaw) : "No 3D Pose";
-                telemetry.addLine(String.format(Locale.US, "Raw Tag #%d: %s", singleDetection.id, poseStatus));
-
-                if (singleDetection.ftcPose == null) continue;
-
-                int tagId = singleDetection.id;
-                AprilTagTargetGroup tagGroup = AprilTagTargetGroup.getGroupForTag(tagId);
-                if (tagGroup == null) continue;
-
-                if (tagGroup.getAlliance() == activeAlliance) {
-                    if (singleDetection.ftcPose.range < minGroupRange) {
-                        minGroupRange = singleDetection.ftcPose.range;
-                        selectedGroup = tagGroup;
-                    }
-                }
+        if (selectedGroup == null && odometry != null) {
+            Pose2D pose = odometry.getPose();
+            if (pose != null) {
+                double rx = pose.getX(DistanceUnit.METER);
+                double ry = pose.getY(DistanceUnit.METER);
+                selectedGroup = resolveTargetGroupFromOdometry(rx, ry, activeAlliance);
             }
         }
 
@@ -163,7 +168,7 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
         int validDetectionCount = 0;
         int primaryTagId = -1;
 
-        // Process detections belonging ONLY to the closest selected group
+        // Process detections belonging ONLY to the Odometry-selected target group
         if (selectedGroup != null) {
             for (AprilTagDetection detection : detections) {
                 if (!(detection instanceof AprilTagSingleDetection)) continue;
@@ -213,7 +218,7 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
 
             latestProjectedResult = new VisionTargetResult(true, primaryTagId, selectedGroup, distMeters, yawDegrees);
 
-            telemetry.addData("Selected Closest Group", selectedGroup.name());
+            telemetry.addData("Selected Active Group (Odometry)", selectedGroup.name());
             telemetry.addData("Floor Center Dist (M / Inches)", "%4.2fm (%4.1fin)", distMeters, dist2DFloorInches);
             telemetry.addData("Camera Raw Dist (M)", "%4.2fm", cameraRawDistMeters);
             telemetry.addData("Floor Center Yaw (Deg)", "%4.1f°", yawDegrees);
@@ -222,6 +227,90 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
             latestProjectedResult = VisionTargetResult.noTarget();
             telemetry.addData("Target Center Status", "No Target in Active Group/Alliance");
         }
+    }
+
+    /**
+     * Resolves the $[X, Y]$ field coordinates (in meters) of the active target Hive center.
+     */
+    public double[] getActiveHiveCenterPosition(double robotX, double robotY) {
+        AprilTagTargetGroup group = (activeTargetGroup != null) ?
+                activeTargetGroup :
+                resolveTargetGroupFromOdometry(robotX, robotY, activeAlliance);
+
+        switch (group) {
+            case BLUE_GROUP_1:
+                return new double[]{Constants.BLUE_HIVE_1_CENTER_X_METERS, Constants.BLUE_HIVE_1_CENTER_Y_METERS};
+            case BLUE_GROUP_2:
+                return new double[]{Constants.BLUE_HIVE_2_CENTER_X_METERS, Constants.BLUE_HIVE_2_CENTER_Y_METERS};
+            case RED_GROUP_1:
+                return new double[]{Constants.RED_HIVE_1_CENTER_X_METERS, Constants.RED_HIVE_1_CENTER_Y_METERS};
+            case RED_GROUP_2:
+                return new double[]{Constants.RED_HIVE_2_CENTER_X_METERS, Constants.RED_HIVE_2_CENTER_Y_METERS};
+            default:
+                return new double[]{Constants.BLUE_HIVE_1_CENTER_X_METERS, Constants.BLUE_HIVE_1_CENTER_Y_METERS};
+        }
+    }
+
+    /**
+     * Returns active AimSource: VISION if AprilTag is detected AND distance < 0.8m, otherwise ODOMETRY.
+     */
+    public AimSource getAimSource(Odometry odometry) {
+        VisionTargetResult result = getProjectedTargetResult();
+        if (result.isTargetDetected() && result.getDistanceMeters() < AimSourceSelector.VISION_DISTANCE_CUTOFF_METERS) {
+            return AimSource.VISION;
+        }
+        return AimSource.ODOMETRY;
+    }
+
+    /**
+     * Computes target distance in meters: Vision distance if AprilTag detected AND < 0.8m, otherwise Odometry distance to Hive center.
+     */
+    public double getTargetDistanceMeters(Odometry odometry) {
+        VisionTargetResult result = getProjectedTargetResult();
+        if (result.isTargetDetected() && result.getDistanceMeters() < AimSourceSelector.VISION_DISTANCE_CUTOFF_METERS) {
+            return result.getDistanceMeters();
+        }
+        if (odometry != null) {
+            Pose2D pose = odometry.getPose();
+            if (pose != null) {
+                double rx = pose.getX(DistanceUnit.METER);
+                double ry = pose.getY(DistanceUnit.METER);
+                double[] hivePos = getActiveHiveCenterPosition(rx, ry);
+                return Math.hypot(hivePos[0] - rx, hivePos[1] - ry);
+            }
+        }
+        return 1.2; // Fallback distance
+    }
+
+    /**
+     * Computes target yaw offset in degrees: Always trusts Vision Yaw when AprilTag detected, otherwise Odometry heading error.
+     */
+    public double getTargetYawDegrees(Odometry odometry) {
+        VisionTargetResult result = getProjectedTargetResult();
+        if (result.isTargetDetected()) {
+            return result.getYawDegrees(); // Always trust Vision Yaw when detected
+        }
+        if (odometry != null) {
+            Pose2D pose = odometry.getPose();
+            if (pose != null) {
+                double rx = pose.getX(DistanceUnit.METER);
+                double ry = pose.getY(DistanceUnit.METER);
+                double[] hivePos = getActiveHiveCenterPosition(rx, ry);
+                double dx = hivePos[0] - rx;
+                double dy = hivePos[1] - ry;
+                double targetAngleDeg = Math.toDegrees(Math.atan2(dy, dx));
+                double currentHeadingDeg = pose.getHeading(AngleUnit.DEGREES);
+                return -AngleUnit.normalizeDegrees(targetAngleDeg - currentHeadingDeg);
+            }
+        }
+        return 0.0;
+    }
+
+    /**
+     * Returns true if either an AprilTag is detected or Odometry field pose is available.
+     */
+    public boolean hasValidTarget(Odometry odometry) {
+        return hasDetections() || (odometry != null && odometry.getPose() != null);
     }
 
     /**

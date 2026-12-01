@@ -43,7 +43,7 @@ public class TestTeleOp extends LinearOpMode {
         ShooterSubsystem shooter = new ShooterSubsystem(hardwareMap, telemetry);
         IndexerSubsystem indexer = new IndexerSubsystem(hardwareMap, telemetry);
         DescorerSubsystem descorer = new DescorerSubsystem(hardwareMap, telemetry);
-        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry);
+        AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry, odometry);
 
         ShooterLookupTable lookupTable = new ShooterLookupTable();
 
