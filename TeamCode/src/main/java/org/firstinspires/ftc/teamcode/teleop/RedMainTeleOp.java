@@ -57,7 +57,7 @@ public class RedMainTeleOp extends LinearOpMode {
 
         // Default Commands
         drive.setDefaultCommand(new TeleOpDriveCommand(drive, gamepad1));
-        intake.setDefaultCommand(new TeleOpRunIntakeCommand(intake, indexer, gamepad1));
+        intake.setDefaultCommand(new TeleOpRunIntakeCommand(intake, gamepad1));
         indexer.setDefaultCommand(new TeleOpRunIndexerCommand(indexer, gamepad1));
         descorer.setDefaultCommand(new TeleOpDescorerCommand(descorer, gamepad1));
 
