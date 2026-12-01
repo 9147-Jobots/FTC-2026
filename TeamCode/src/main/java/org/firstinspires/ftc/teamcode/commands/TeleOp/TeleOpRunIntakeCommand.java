@@ -11,7 +11,9 @@ import java.util.Collections;
 import java.util.Set;
 
 /**
- * Command responsible for running Intake and Indexer together when Left Trigger is held.
+ * Command responsible for controlling the Intake and Indexer in TeleOp:
+ * - Left Trigger (held): Runs Intake (100% forward) and Indexer (60% forward).
+ * - Gamepad Y (held): Runs Intake and Indexer in REVERSE at half power (50%).
  */
 @SuppressWarnings("unused")
 public class TeleOpRunIntakeCommand implements Command {
@@ -41,14 +43,21 @@ public class TeleOpRunIntakeCommand implements Command {
     @Override
     public void execute() {
         boolean leftTriggerPressed = gamepad.left_trigger > 0.2;
+        boolean reversePressed = gamepad.y;
 
-        if (leftTriggerPressed && !intakeRunning) {
+        if (reversePressed) {
+            intakeSubsystem.reverseIntake(0.5);
+            if (indexerSubsystem != null) {
+                indexerSubsystem.reverseIndexer(0.5);
+            }
+            intakeRunning = true;
+        } else if (leftTriggerPressed) {
             intakeSubsystem.runIntake();
             if (indexerSubsystem != null) {
                 indexerSubsystem.runIndexer();
             }
             intakeRunning = true;
-        } else if (!leftTriggerPressed && intakeRunning) {
+        } else if (intakeRunning) {
             intakeSubsystem.stopIntake();
             if (indexerSubsystem != null) {
                 indexerSubsystem.stopIndexer();
