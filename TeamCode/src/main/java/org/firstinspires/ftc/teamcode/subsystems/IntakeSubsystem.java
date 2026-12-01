@@ -42,9 +42,9 @@ public class IntakeSubsystem extends SubsystemBase {
         intakeMotor.setPower(-Math.abs(power));
     }
 
-    /** Runs intake motor in reverse at default half power (0.5). */
+    /** Runs intake motor in reverse at default full power (1.0). */
     public void reverseIntake() {
-        reverseIntake(0.5);
+        reverseIntake(DEFAULT_INTAKE_POWER);
     }
 
     /** Stops intake motor. */
