@@ -37,6 +37,8 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
 
     // Camera mount pitch orientation angle (50.0 degrees tilted upwards from horizontal floor)
     public static double CAMERA_PITCH_DEGREES = 50.0;
+    // Camera mount forward offset in front of robot center (0.08 meters / 8 cm)
+    public static double CAMERA_FORWARD_OFFSET_METERS = 0.08;
 
     private VisionTargetResult latestProjectedResult = VisionTargetResult.noTarget();
 
@@ -198,18 +200,22 @@ public class AprilTagVisionSubsystem extends SubsystemBase {
             double avgCenterXInches = totalCenterXInches / validDetectionCount;
             double avgCenterYInches = totalCenterYInches / validDetectionCount;
 
-            // Compute true 2D projected horizontal distance on floor (in meters)
-            double dist2DFloorInches = Math.hypot(avgCenterXInches, avgCenterYInches);
-            double distMeters = dist2DFloorInches * 0.0254;
+            // Compute raw 2D floor distance from camera lens (in meters)
+            double cameraRawDistInches = Math.hypot(avgCenterXInches, avgCenterYInches);
+            double cameraRawDistMeters = cameraRawDistInches * 0.0254;
 
-            // Compute true horizontal yaw offset to projected center in floor plane (in degrees)
+            // Add direct 8 cm (0.08 m) offset backwards along the same axis
+            double distMeters = cameraRawDistMeters + CAMERA_FORWARD_OFFSET_METERS;
+            double dist2DFloorInches = distMeters / 0.0254;
+
+            // Compute horizontal yaw offset to projected center in floor plane (in degrees)
             double yawDegrees = Math.toDegrees(Math.atan2(avgCenterXInches, avgCenterYInches));
 
             latestProjectedResult = new VisionTargetResult(true, primaryTagId, selectedGroup, distMeters, yawDegrees);
 
             telemetry.addData("Selected Closest Group", selectedGroup.name());
             telemetry.addData("Floor Center Dist (M / Inches)", "%4.2fm (%4.1fin)", distMeters, dist2DFloorInches);
-            telemetry.addData("Floor Center X / Y (Inches)", "X: %4.1fin, Y: %4.1fin", avgCenterXInches, avgCenterYInches);
+            telemetry.addData("Camera Raw Dist (M)", "%4.2fm", cameraRawDistMeters);
             telemetry.addData("Floor Center Yaw (Deg)", "%4.1f°", yawDegrees);
             telemetry.addData("Group Valid Tags Count", validDetectionCount);
         } else {
