@@ -7,39 +7,48 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.framework.SubsystemBase;
 
 /**
- * Subsystem encapsulating a 4-motor Omni-Directional / Mecanum drivetrain.
+ * Subsystem encapsulating the intake motor mechanism.
  */
+@SuppressWarnings("unused")
 public class IntakeSubsystem extends SubsystemBase {
-    private static final double intakePower = 1;
+    private static final double DEFAULT_INTAKE_POWER = 1.0;
 
     private final Telemetry telemetry;
     private final DcMotor intakeMotor;
 
-
     public IntakeSubsystem(HardwareMap hardwareMap, Telemetry telemetry) {
-        // Automatically invokes SubsystemBase constructor to handle scheduler registration
         super();
-
         this.telemetry = telemetry;
-
-        // Perform hardware initializations directly inside the constructor
         intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
     }
 
     @Override
     public void periodic() {
-        // Subsystem periodic can be used for sensor monitoring or telemetry health updates!
-        telemetry.addData("Intake Power", "%4.2f", intakePower);
+        telemetry.addData("Intake Power", "%4.2f", intakeMotor.getPower());
     }
 
-    /**
-     * Controls the wheels given directional power components.
-     */
+    /** Runs intake motor at default forward power (1.0). */
     public void runIntake() {
-        intakeMotor.setPower(intakePower);
+        runIntake(DEFAULT_INTAKE_POWER);
     }
 
+    /** Runs intake motor at specified power level. */
+    public void runIntake(double power) {
+        intakeMotor.setPower(power);
+    }
+
+    /** Runs intake motor in reverse at specified power magnitude. */
+    public void reverseIntake(double power) {
+        intakeMotor.setPower(-Math.abs(power));
+    }
+
+    /** Runs intake motor in reverse at default half power (0.5). */
+    public void reverseIntake() {
+        reverseIntake(0.5);
+    }
+
+    /** Stops intake motor. */
     public void stopIntake() {
-        intakeMotor.setPower(0);
+        intakeMotor.setPower(0.0);
     }
 }
