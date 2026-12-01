@@ -88,4 +88,15 @@ public class DescorerSubsystem extends SubsystemBase {
     public void setDescorerMin() {
         setDescorerAngleDegrees(DESCORER_MIN_ANGLE_DEGREES);
     }
+
+    /** Toggles both descorer servos between maximum position (185.0°) and minimum position (80.0°). */
+    public void toggleDescorer() {
+        double currentPosition = getDescorerPosition();
+        double midpoint = (DESCORER_MIN_POSITION + DESCORER_MAX_POSITION) / 2.0;
+        if (currentPosition >= midpoint) {
+            setDescorerMin();
+        } else {
+            setDescorerMax();
+        }
+    }
 }
