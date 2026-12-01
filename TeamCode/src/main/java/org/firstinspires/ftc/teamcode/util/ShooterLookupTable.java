@@ -10,8 +10,9 @@ import java.util.Locale;
 import java.util.TreeSet;
 
 /**
- * Utility for 2D Bilinear Interpolation of shooter hood angle (degrees) based on target distance (meters)
+ * Utility for source-agnostic 2D Bilinear Interpolation of shooter hood angle (degrees) based on target distance (meters)
  * AND actual low-pass filtered flywheel velocity (ticks/sec).
+ * Both AprilTag Vision and Pinpoint Odometry distance inputs evaluate against the single unified dataset.
  */
 @SuppressWarnings("unused")
 public class ShooterLookupTable {
@@ -105,115 +106,64 @@ public class ShooterLookupTable {
         }
     }
 
-    private final List<Shooter2DPoint> visionPoints2D = new ArrayList<>();
-    private final List<Shooter2DPoint> odometryPoints2D = new ArrayList<>();
+    private final List<Shooter2DPoint> points2D = new ArrayList<>();
 
     public ShooterLookupTable() {
-        // Empirical Vision Calibration Data Points from Master (Duplicated across 3 velocity tiers: v-150, v-75, v_nominal)
-        addVisionPoint2D(0.36, 1200.0, 260.0);
-        addVisionPoint2D(0.36, 1275.0, 260.0);
-        addVisionPoint2D(0.36, 1350.0, 260.0);
+        // Tuned Source-Agnostic Empirical Calibration Data Points
+        addPoint2D(0.60, 1250.0, 227.0);
+        addPoint2D(0.60, 1310.0, 232.5);
 
-        addVisionPoint2D(0.44, 1200.0, 260.0);
-        addVisionPoint2D(0.44, 1275.0, 260.0);
-        addVisionPoint2D(0.44, 1350.0, 260.0);
+        addPoint2D(0.70, 1275.0, 217.0);
+        addPoint2D(0.70, 1325.0, 210.0);
 
-        addVisionPoint2D(0.50, 1200.0, 250.0);
-        addVisionPoint2D(0.50, 1275.0, 250.0);
-        addVisionPoint2D(0.50, 1350.0, 250.0);
+        addPoint2D(0.80, 1290.0, 197.5);
+        addPoint2D(0.80, 1340.0, 202.5);
 
-        addVisionPoint2D(0.60, 1200.0, 250.0);
-        addVisionPoint2D(0.60, 1275.0, 250.0);
-        addVisionPoint2D(0.60, 1350.0, 250.0);
+        addPoint2D(0.90, 1300.0, 180.0);
+        addPoint2D(0.90, 1350.0, 190.0);
 
-        addVisionPoint2D(0.70, 1250.0, 250.0);
-        addVisionPoint2D(0.70, 1325.0, 250.0);
-        addVisionPoint2D(0.70, 1400.0, 250.0);
+        addPoint2D(1.00, 1300.0, 175.0);
+        addPoint2D(1.00, 1350.0, 182.5);
 
-        addVisionPoint2D(0.80, 1300.0, 250.0);
-        addVisionPoint2D(0.80, 1375.0, 250.0);
-        addVisionPoint2D(0.80, 1450.0, 250.0);
+        addPoint2D(1.10, 1325.0, 162.5);
+        addPoint2D(1.10, 1375.0, 175.0);
 
-        addVisionPoint2D(0.90, 1300.0, 250.0);
-        addVisionPoint2D(0.90, 1375.0, 250.0);
-        addVisionPoint2D(0.90, 1450.0, 250.0);
-
-        addVisionPoint2D(1.00, 1350.0, 250.0);
-        addVisionPoint2D(1.00, 1425.0, 250.0);
-        addVisionPoint2D(1.00, 1500.0, 250.0);
-
-        addVisionPoint2D(1.10, 1400.0, 245.0);
-        addVisionPoint2D(1.10, 1475.0, 245.0);
-        addVisionPoint2D(1.10, 1550.0, 245.0);
-
-        addVisionPoint2D(1.20, 1450.0, 245.0);
-        addVisionPoint2D(1.20, 1525.0, 245.0);
-        addVisionPoint2D(1.20, 1600.0, 245.0);
-
-        addVisionPoint2D(1.30, 1450.0, 245.0);
-        addVisionPoint2D(1.30, 1525.0, 245.0);
-        addVisionPoint2D(1.30, 1600.0, 245.0);
-
-        // Empirical Odometry Calibration Data Points from Master (Duplicated across 3 velocity tiers)
-
-        addOdometryPoint2D(0.60, 1250.0, 227.0);
-        addOdometryPoint2D(0.60, 1310.0, 232.5);
-
-        addOdometryPoint2D(0.70, 1275.0, 217.0);
-        addOdometryPoint2D(0.70, 1325.0, 210.0);
-
-        addOdometryPoint2D(0.80, 1290, 197.5);
-        addOdometryPoint2D(0.80, 1340, 202.5);
-
-        addOdometryPoint2D(0.90, 1300.0, 180.0);
-        addOdometryPoint2D(0.90, 1350.0, 190.0);
-
-        addOdometryPoint2D(1.00, 1300.0, 175.0);
-        addOdometryPoint2D(1.00, 1350.0, 182.5);
-
-        addOdometryPoint2D(1.10, 1325.0, 162.5);
-        addOdometryPoint2D(1.10, 1375.0, 175.0);
-
-        addOdometryPoint2D(1.20, 1375.0, 160.0);
-        addOdometryPoint2D(1.20, 1425.0, 170.0);
-
-//        addOdometryPoint2D(1.30, 1300.0, 185.0);
-//        addOdometryPoint2D(1.30, 1375.0, 185.0);
-//        addOdometryPoint2D(1.30, 1450.0, 185.0);
-//
-//        addOdometryPoint2D(1.40, 1325.0, 175.0);
-//        addOdometryPoint2D(1.40, 1400.0, 175.0);
-//        addOdometryPoint2D(1.40, 1475.0, 175.0);
+        addPoint2D(1.20, 1375.0, 160.0);
+        addPoint2D(1.20, 1425.0, 170.0);
     }
 
-    /** Adds a 2D data point to the vision map. */
+    /** Primary method to add a 2D calibration point (Distance in meters, Flywheel Velocity in TPS, Hood Angle in degrees). */
+    public void addPoint2D(double distance, double flywheelVelocity, double hoodAngleDegrees) {
+        points2D.add(new Shooter2DPoint(distance, flywheelVelocity, hoodAngleDegrees));
+    }
+
+    /** Alias method for backward compatibility. */
     public void addVisionPoint2D(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        visionPoints2D.add(new Shooter2DPoint(distance, flywheelVelocity, hoodAngleDegrees));
+        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
     }
 
-    /** Legacy helper method for adding vision calibration point. */
-    public void addPoint(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        addVisionPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
-    }
-
-    /** Adds a 2D data point to the odometry map. */
+    /** Alias method for backward compatibility. */
     public void addOdometryPoint2D(double distance, double flywheelVelocity, double hoodAngleDegrees) {
-        odometryPoints2D.add(new Shooter2DPoint(distance, flywheelVelocity, hoodAngleDegrees));
+        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
+    }
+
+    /** Legacy alias method for adding calibration point. */
+    public void addPoint(double distance, double flywheelVelocity, double hoodAngleDegrees) {
+        addPoint2D(distance, flywheelVelocity, hoodAngleDegrees);
     }
 
     /**
      * Primary 2D Bilinear Interpolation method. Given target distance (meters) and current flywheel velocity (TPS),
-     * computes nominal flywheel velocity setpoint and 2D-interpolated dynamic hood angle.
+     * computes nominal flywheel velocity setpoint and 2D-interpolated dynamic hood angle from the unified dataset.
      */
-    public ShooterTargetState get2DInterpolatedState(double distance, double currentVelocity, AimSourceSelector.AimSource source) {
-        List<Shooter2DPoint> activePoints = (source != null && source.isOdometry()) ? odometryPoints2D : visionPoints2D;
-        if (activePoints.isEmpty()) {
+    public ShooterTargetState get2DInterpolatedState(double distance, double currentVelocity) {
+        if (points2D.isEmpty()) {
             return new ShooterTargetState(distance, 0.0, 180.0, 180.0);
         }
 
         // 1. Get unique sorted distances available in dataset
         TreeSet<Double> distanceSet = new TreeSet<>();
-        for (Shooter2DPoint pt : activePoints) {
+        for (Shooter2DPoint pt : points2D) {
             distanceSet.add(pt.getDistance());
         }
 
@@ -238,52 +188,53 @@ public class ShooterLookupTable {
         }
 
         // 2. Interpolate 1D nominal target state at distance d1 and d2
-        ShooterTargetState nominalD1 = getNominalStateAtExactDistance(activePoints, d1);
-        ShooterTargetState nominalD2 = getNominalStateAtExactDistance(activePoints, d2);
+        ShooterTargetState nominalD1 = getNominalStateAtExactDistance(points2D, d1);
+        ShooterTargetState nominalD2 = getNominalStateAtExactDistance(points2D, d2);
 
         double tDist = (Math.abs(d2 - d1) < 1e-6) ? 0.0 : (clampedDist - d1) / (d2 - d1);
         double nominalVel = nominalD1.getNominalFlywheelVelocity() + tDist * (nominalD2.getNominalFlywheelVelocity() - nominalD1.getNominalFlywheelVelocity());
         double nominalHood = nominalD1.getNominalHoodAngleDegrees() + tDist * (nominalD2.getNominalHoodAngleDegrees() - nominalD1.getNominalHoodAngleDegrees());
 
         // 3. Interpolate 2D Hood Angle for current velocity at d1 and d2
-        double hoodAtD1 = interpolateHoodAtDistance(activePoints, d1, currentVelocity);
-        double hoodAtD2 = interpolateHoodAtDistance(activePoints, d2, currentVelocity);
+        double hoodAtD1 = interpolateHoodAtDistance(points2D, d1, currentVelocity);
+        double hoodAtD2 = interpolateHoodAtDistance(points2D, d2, currentVelocity);
 
         double dynamicHood = hoodAtD1 + tDist * (hoodAtD2 - hoodAtD1);
 
         return new ShooterTargetState(clampedDist, nominalVel, nominalHood, dynamicHood);
     }
 
-    /** Returns interpolated 2D state for vision mode. */
+    /** Compatibility wrapper accepting AimSource. */
+    public ShooterTargetState get2DInterpolatedState(double distance, double currentVelocity, AimSourceSelector.AimSource source) {
+        return get2DInterpolatedState(distance, currentVelocity);
+    }
+
+    /** Returns interpolated 2D state. */
     public ShooterTargetState getVisionInterpolatedState(double distance, double currentVelocity) {
-        return get2DInterpolatedState(distance, currentVelocity, AimSourceSelector.AimSource.VISION);
+        return get2DInterpolatedState(distance, currentVelocity);
     }
 
-    /** Returns interpolated 2D state for odometry mode. */
+    /** Returns interpolated 2D state. */
     public ShooterTargetState getOdometryInterpolatedState(double distance, double currentVelocity) {
-        return get2DInterpolatedState(distance, currentVelocity, AimSourceSelector.AimSource.ODOMETRY);
+        return get2DInterpolatedState(distance, currentVelocity);
     }
 
-    /** Legacy 1D interpolation compatibility wrappers (uses nominal velocity as current velocity). */
+    /** 1D interpolation compatibility wrappers (uses nominal velocity as current velocity). */
     public ShooterTargetState getVisionInterpolatedState(double distance) {
-        ShooterTargetState nominal = getNominalStateAtDistance(visionPoints2D, distance);
-        return get2DInterpolatedState(distance, nominal.getNominalFlywheelVelocity(), AimSourceSelector.AimSource.VISION);
+        return getInterpolatedState(distance);
     }
 
     public ShooterTargetState getOdometryInterpolatedState(double distance) {
-        ShooterTargetState nominal = getNominalStateAtDistance(odometryPoints2D, distance);
-        return get2DInterpolatedState(distance, nominal.getNominalFlywheelVelocity(), AimSourceSelector.AimSource.ODOMETRY);
+        return getInterpolatedState(distance);
     }
 
     public ShooterTargetState getInterpolatedState(double distance, AimSourceSelector.AimSource source) {
-        if (source != null && source.isOdometry()) {
-            return getOdometryInterpolatedState(distance);
-        }
-        return getVisionInterpolatedState(distance);
+        return getInterpolatedState(distance);
     }
 
     public ShooterTargetState getInterpolatedState(double distance) {
-        return getVisionInterpolatedState(distance);
+        ShooterTargetState nominal = getNominalStateAtDistance(points2D, distance);
+        return get2DInterpolatedState(distance, nominal.getNominalFlywheelVelocity());
     }
 
     /** Helper: Bilinear interpolation across velocity points at a fixed distance d. */
@@ -375,11 +326,15 @@ public class ShooterLookupTable {
         return new ShooterTargetState(clampedDist, vel, hood, hood);
     }
 
+    public List<Shooter2DPoint> getPoints2D() {
+        return Collections.unmodifiableList(new ArrayList<>(points2D));
+    }
+
     public List<Shooter2DPoint> getVisionPoints2D() {
-        return Collections.unmodifiableList(new ArrayList<>(visionPoints2D));
+        return getPoints2D();
     }
 
     public List<Shooter2DPoint> getOdometryPoints2D() {
-        return Collections.unmodifiableList(new ArrayList<>(odometryPoints2D));
+        return getPoints2D();
     }
 }
