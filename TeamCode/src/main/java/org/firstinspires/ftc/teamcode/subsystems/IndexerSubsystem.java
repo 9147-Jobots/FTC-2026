@@ -37,6 +37,16 @@ public class IndexerSubsystem extends SubsystemBase {
         indexerMotor.setPower(power);
     }
 
+    /** Runs indexer motor in reverse at specified power magnitude. */
+    public void reverseIndexer(double power) {
+        indexerMotor.setPower(-Math.abs(power));
+    }
+
+    /** Runs indexer motor in reverse at default half power (0.5). */
+    public void reverseIndexer() {
+        reverseIndexer(0.5);
+    }
+
     /** Stops indexer motor. */
     public void stopIndexer() {
         indexerMotor.setPower(0.0);
