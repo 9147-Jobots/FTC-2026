@@ -11,6 +11,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMaxCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMinCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoRunIntakeCommand;
+import org.firstinspires.ftc.teamcode.commands.Auto.AutoShooterRampUpCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoStopIntakeCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.FollowPathCommand;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.AutoAimAndShootCommand;
@@ -20,7 +21,6 @@ import org.firstinspires.ftc.teamcode.framework.ParallelDeadlineGroup;
 import org.firstinspires.ftc.teamcode.framework.SequentialCommandGroup;
 import org.firstinspires.ftc.teamcode.framework.WaitCommand;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.pedroPathing.nationals_paths.Blue2FlowerShootParkPath;
 import org.firstinspires.ftc.teamcode.pedroPathing.nationals_paths.Blue2FlowerShootParkPathV2;
 import org.firstinspires.ftc.teamcode.subsystems.AprilTagVisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DescorerSubsystem;
@@ -87,6 +87,7 @@ public class Blue2ShootDescoreAutoV2 extends LinearOpMode {
                 new AutoRunIntakeCommand(intake, indexer),
                 new ParallelDeadlineGroup(new WaitCommand(2), new SequentialCommandGroup(new FollowPathCommand(drive, follower, autoPaths.descoreExtract().with(Constants.foresightConfig.maxPathSpeed.at(0.4))), new WaitCommand(2))),
                 new FollowPathCommand(drive, follower, autoPaths.descorerBack()),
+                new AutoShooterRampUpCommand(shooter, 1400),
                 new AutoDescorerMaxCommand(descorer),
                 new AutoStopIntakeCommand(intake, indexer),
                 new FollowPathCommand(drive, follower, autoPaths.shoot2Prep1()),
