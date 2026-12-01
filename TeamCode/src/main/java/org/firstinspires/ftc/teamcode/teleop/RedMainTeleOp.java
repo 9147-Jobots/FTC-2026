@@ -74,6 +74,7 @@ public class RedMainTeleOp extends LinearOpMode {
             telemetry.addData("Alliance", "%s Alliance", vision.getActiveAlliance());
             telemetry.addData("Auto-Aim Control", "Hold Gamepad 1 Right Trigger to Auto-Aim & Shoot");
             telemetry.addData("Shooter Pre-Spin", "Hold Gamepad 1 Right Bumper to Pre-Spin Shooter");
+            telemetry.addData("Intake Controls", "Hold Left Trigger (Forward), Hold Button Y (Reverse 50%)");
             telemetry.update();
 
             sleep(20);
