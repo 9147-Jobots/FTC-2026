@@ -43,7 +43,7 @@ public class AutoAimAndShootCommand implements Command {
     private final ShooterLookupTable lookupTable;
 
     private final ElapsedTime commandTimer = new ElapsedTime();
-    private static final double OVERRIDE_TIMEOUT_SECONDS = 3.0;
+    private static final double OVERRIDE_TIMEOUT_SECONDS = 1.5;
 
     public static final double DEFAULT_FALLBACK_DISTANCE_METERS = 1.2;
 

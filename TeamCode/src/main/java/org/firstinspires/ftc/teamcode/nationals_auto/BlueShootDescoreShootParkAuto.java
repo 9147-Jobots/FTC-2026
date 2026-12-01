@@ -76,7 +76,7 @@ public class BlueShootDescoreShootParkAuto extends LinearOpMode {
 
         // Chain Path 1 -> Path 2 -> 15s Wait -> 5s Auto-Shoot -> Path 3 (Park)
         Command autoRoutine = new SequentialCommandGroup(
-                new ParallelDeadlineGroup(new WaitCommand(5.0), autoAimCommand),
+                new ParallelDeadlineGroup(new WaitCommand(4.0), autoAimCommand),
                 new FollowPathCommand(drive, follower, autoPaths.descore1()),
                 new FollowPathCommand(drive, follower, autoPaths.descore2()),
                 new FollowPathCommand(drive, follower, autoPaths.descore3()),
@@ -90,7 +90,7 @@ public class BlueShootDescoreShootParkAuto extends LinearOpMode {
                 new FollowPathCommand(drive, follower, autoPaths.shoot2Prep1()),
                 new FollowPathCommand(drive, follower, autoPaths.shootPrep2()),
                 new FollowPathCommand(drive, follower, autoPaths.shootPrep3()),
-                new ParallelDeadlineGroup(new WaitCommand(5.0), autoAimCommand),
+                new ParallelDeadlineGroup(new WaitCommand(4.0), autoAimCommand),
                 new FollowPathCommand(drive, follower, autoPaths.park())
         );
 

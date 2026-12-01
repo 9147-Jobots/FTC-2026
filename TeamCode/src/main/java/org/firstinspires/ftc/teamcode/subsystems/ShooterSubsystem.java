@@ -130,8 +130,8 @@ public class ShooterSubsystem extends SubsystemBase {
 
             shooter.setPower(power);
 
-            // Track readiness timing
-            if (Math.abs(error) > VELOCITY_TOLERANCE_TPS) {
+            // Track readiness timing (resets if velocity drops below target minus tolerance)
+            if (filteredVelocityTPS < (targetVelocityTicksPerSec - VELOCITY_TOLERANCE_TPS)) {
                 readyTimer.reset();
             }
         } else {
@@ -164,13 +164,13 @@ public class ShooterSubsystem extends SubsystemBase {
         telemetry.addData("Hood Angle (Deg)", "%4.1f°", getHoodAngleDegrees());
     }
 
-    /** Returns true when flywheel velocity error has stayed continuously under tolerance threshold for at least 100 ms. */
+    /** Returns true when flywheel velocity is at or above target velocity (minus lower tolerance threshold) for at least 100 ms. */
     public boolean isReady() {
         if (targetVelocityTicksPerSec <= 0.0) {
             return false;
         }
-        double error = Math.abs(targetVelocityTicksPerSec - filteredVelocityTPS);
-        return error <= VELOCITY_TOLERANCE_TPS && readyTimer.milliseconds() >= READY_TIME_THRESHOLD_MS;
+        boolean velocityOnOrAboveTarget = filteredVelocityTPS >= (targetVelocityTicksPerSec - VELOCITY_TOLERANCE_TPS);
+        return velocityOnOrAboveTarget && readyTimer.milliseconds() >= READY_TIME_THRESHOLD_MS;
     }
 
     public void runShooterPower(double power) {
