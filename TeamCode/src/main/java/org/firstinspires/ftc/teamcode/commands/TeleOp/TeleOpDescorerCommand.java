@@ -11,10 +11,10 @@ import java.util.Set;
 
 /**
  * Command responsible for controlling descorer synchronized servos in TeleOp.
+ * - Left Bumper: Toggle descorer position between Maximum (185°) and Minimum (80°) on rising edge.
  * - D-Pad UP: Increase descorer angle by +5 degrees on rising edge.
  * - D-Pad DOWN: Decrease descorer angle by -5 degrees on rising edge.
- * - D-Pad RIGHT: Set descorer directly to Maximum position (0.60 / 180°).
- * - D-Pad LEFT: Set descorer directly to Minimum position (0.25 / 75°).
+ * - Right Bumper: Unbound / free for other keybindings.
  */
 @SuppressWarnings("unused")
 public class TeleOpDescorerCommand implements Command {
@@ -24,7 +24,6 @@ public class TeleOpDescorerCommand implements Command {
     private boolean lastDpadUp = false;
     private boolean lastDpadDown = false;
     private boolean lastLeftBumper = false;
-    private boolean lastRightBumper = false;
 
     private static final double FIVE_DEGREES = 5.0;
 
@@ -43,6 +42,12 @@ public class TeleOpDescorerCommand implements Command {
 
     @Override
     public void execute() {
+        // Left Bumper toggles descorer state (Max / Min) on rising edge
+        if (gamepad.left_bumper && !lastLeftBumper) {
+            descorerSubsystem.toggleDescorer();
+        }
+        lastLeftBumper = gamepad.left_bumper;
+
         // D-pad UP increases descorer angle by 5 degrees on rising edge
         if (gamepad.dpad_up && !lastDpadUp) {
             descorerSubsystem.adjustDescorerAngleDegrees(FIVE_DEGREES);
@@ -54,18 +59,6 @@ public class TeleOpDescorerCommand implements Command {
             descorerSubsystem.adjustDescorerAngleDegrees(-FIVE_DEGREES);
         }
         lastDpadDown = gamepad.dpad_down;
-
-        // D-pad RIGHT sets descorer directly to Max Position (1.0 / 300°)
-        if (gamepad.right_bumper && !lastRightBumper) {
-            descorerSubsystem.setDescorerMax();
-        }
-        lastRightBumper = gamepad.right_bumper;
-
-        // D-pad LEFT sets descorer directly to Min Position (0.0 / 0°)
-        if (gamepad.left_bumper && !lastLeftBumper) {
-            descorerSubsystem.setDescorerMin();
-        }
-        lastLeftBumper = gamepad.left_bumper;
     }
 
     @Override
