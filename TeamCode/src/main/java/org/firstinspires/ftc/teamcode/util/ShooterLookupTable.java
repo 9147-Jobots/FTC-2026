@@ -115,30 +115,39 @@ public class ShooterLookupTable {
 
         addPoint2D(0.70, 1275.0, 217.0);
         addPoint2D(0.70, 1325.0, 210.0);
+        addPoint2D(0.70, 1375.0, 212.5);
 
         addPoint2D(0.80, 1290.0, 197.5);
         addPoint2D(0.80, 1340.0, 202.5);
+        addPoint2D(0.80, 1375.0, 210.0);
 
         addPoint2D(0.90, 1300.0, 180.0);
         addPoint2D(0.90, 1350.0, 190.0);
+        addPoint2D(0.90, 1400.0, 210.0);
 
         addPoint2D(1.00, 1300.0, 175.0);
         addPoint2D(1.00, 1350.0, 182.5);
+        addPoint2D(1.00, 1400.0, 211.5);
 
         addPoint2D(1.10, 1325.0, 162.5);
         addPoint2D(1.10, 1375.0, 175.0);
+        addPoint2D(1.10, 1425.0, 181.0);
 
         addPoint2D(1.20, 1375.0, 160.0);
         addPoint2D(1.20, 1425.0, 170.0);
+        addPoint2D(1.20, 1475.0, 180.0);
 
         addPoint2D(1.30, 1375.0, 160.0);
         addPoint2D(1.30, 1425.0, 165.0);
+        addPoint2D(1.30, 1475.0, 170.0);
 
         addPoint2D(1.40, 1400.0, 155.0);
         addPoint2D(1.40, 1450.0, 162.5);
+        addPoint2D(1.40, 1500.0, 167.5);
 
         addPoint2D(1.60, 1400.0, 155.0);
         addPoint2D(1.60, 1450.0, 160.0);
+        addPoint2D(1.60, 1500.0, 170.0);
 
     }
 
