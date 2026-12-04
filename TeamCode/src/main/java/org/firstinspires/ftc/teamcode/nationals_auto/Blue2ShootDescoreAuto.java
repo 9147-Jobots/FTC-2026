@@ -11,6 +11,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMaxCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoDescorerMinCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoRunIntakeCommand;
+import org.firstinspires.ftc.teamcode.commands.Auto.AutoShooterRampUpCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.AutoStopIntakeCommand;
 import org.firstinspires.ftc.teamcode.commands.Auto.FollowPathCommand;
 import org.firstinspires.ftc.teamcode.commands.TeleOp.AutoAimAndShootCommand;
@@ -20,7 +21,7 @@ import org.firstinspires.ftc.teamcode.framework.ParallelDeadlineGroup;
 import org.firstinspires.ftc.teamcode.framework.SequentialCommandGroup;
 import org.firstinspires.ftc.teamcode.framework.WaitCommand;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
-import org.firstinspires.ftc.teamcode.pedroPathing.nationals_paths.Blue2FlowerShootParkPath;
+import org.firstinspires.ftc.teamcode.pedroPathing.nationals_paths.Blue2FlowerShootParkPathV2;
 import org.firstinspires.ftc.teamcode.subsystems.AprilTagVisionSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DescorerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
@@ -54,9 +55,9 @@ public class Blue2ShootDescoreAuto extends LinearOpMode {
         DescorerSubsystem descorer = new DescorerSubsystem(hardwareMap, telemetry);
 
         Follower follower = Constants.create(hardwareMap);
-        Blue2FlowerShootParkPath autoPaths = new Blue2FlowerShootParkPath();
+        Blue2FlowerShootParkPathV2 autoPaths = new Blue2FlowerShootParkPathV2();
 
-        // Initialize Odometry with starting pose from Blue 2 Shoot Park path
+        // Initialize Odometry with starting pose from Blue 2 Shoot Park V2 path
         Pose2D autoStartPose = new Pose2D(DistanceUnit.INCH, autoPaths.start.x(), autoPaths.start.y(), AngleUnit.RADIANS, autoPaths.start.heading());
         Odometry odometry = new Odometry(hardwareMap, telemetry, autoStartPose);
         AprilTagVisionSubsystem vision = new AprilTagVisionSubsystem(hardwareMap, telemetry, odometry);
@@ -76,6 +77,7 @@ public class Blue2ShootDescoreAuto extends LinearOpMode {
 
         // Chain Path 1 -> Path 2 -> 15s Wait -> 5s Auto-Shoot -> Path 3 (Park)
         Command autoRoutine = new SequentialCommandGroup(
+                new WaitCommand(8),
                 new ParallelDeadlineGroup(new WaitCommand(4.0), autoAimCommand),
                 new FollowPathCommand(drive, follower, autoPaths.descore1()),
                 new FollowPathCommand(drive, follower, autoPaths.descore2()),
@@ -84,15 +86,13 @@ public class Blue2ShootDescoreAuto extends LinearOpMode {
                 new WaitCommand(0.5),
                 new AutoRunIntakeCommand(intake, indexer),
                 new ParallelDeadlineGroup(new WaitCommand(2), new SequentialCommandGroup(new FollowPathCommand(drive, follower, autoPaths.descoreExtract().with(Constants.foresightConfig.maxPathSpeed.at(0.4))), new WaitCommand(2))),
-
                 new FollowPathCommand(drive, follower, autoPaths.descorerBack()),
+                new AutoShooterRampUpCommand(shooter, 1400),
                 new AutoDescorerMaxCommand(descorer),
                 new AutoStopIntakeCommand(intake, indexer),
                 new FollowPathCommand(drive, follower, autoPaths.shoot2Prep1()),
-                new FollowPathCommand(drive, follower, autoPaths.shoot2Prep2()),
                 new ParallelDeadlineGroup(new WaitCommand(4.0), autoAimCommand),
-                new FollowPathCommand(drive, follower, autoPaths.park1()),
-                new FollowPathCommand(drive, follower, autoPaths.park2())
+                new FollowPathCommand(drive, follower, autoPaths.park())
         );
 
         // Continuously update localizer while waiting for start button
