@@ -129,6 +129,16 @@ public class ShooterLookupTable {
 
         addPoint2D(1.20, 1375.0, 160.0);
         addPoint2D(1.20, 1425.0, 170.0);
+
+        addPoint2D(1.30, 1375.0, 160.0);
+        addPoint2D(1.30, 1425.0, 165.0);
+
+        addPoint2D(1.40, 1400.0, 155.0);
+        addPoint2D(1.40, 1450.0, 162.5);
+
+        addPoint2D(1.60, 1400.0, 155.0);
+        addPoint2D(1.60, 1450.0, 160.0);
+
     }
 
     /** Primary method to add a 2D calibration point (Distance in meters, Flywheel Velocity in TPS, Hood Angle in degrees). */
