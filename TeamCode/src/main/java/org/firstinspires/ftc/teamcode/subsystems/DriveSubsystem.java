@@ -124,6 +124,10 @@ public class DriveSubsystem extends SubsystemBase {
         headingOffsetRadians = getRawHeadingRadians();
     }
 
+    public void setFieldCentricHeading(double headingOffsetRad) {
+        headingOffsetRadians = headingOffsetRad;
+    }
+
     /**
      * Resets the software heading offset back to zero.
      */
