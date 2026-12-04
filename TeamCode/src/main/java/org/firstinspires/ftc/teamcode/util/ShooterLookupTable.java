@@ -111,6 +111,7 @@ public class ShooterLookupTable {
         // Tuned Source-Agnostic Empirical Calibration Data Points
         addPoint2D(0.60, 1250.0, 227.0);
         addPoint2D(0.60, 1310.0, 232.5);
+        addPoint2D(0.60, 1350.0, 232.5);
 
         addPoint2D(0.70, 1275.0, 217.0);
         addPoint2D(0.70, 1325.0, 210.0);
@@ -259,7 +260,8 @@ public class ShooterLookupTable {
             return new ShooterTargetState(targetDistance, 1400.0, 180.0, 180.0);
         }
         slice.sort(Comparator.comparingDouble(Shooter2DPoint::getFlywheelVelocity));
-        Shooter2DPoint nominal = slice.get(slice.size() - 1);
+        // Select the middle set point for each distance slice
+        Shooter2DPoint nominal = slice.get(slice.size() / 2);
         return new ShooterTargetState(targetDistance, nominal.getFlywheelVelocity(), nominal.getHoodAngleDegrees(), nominal.getHoodAngleDegrees());
     }
 
