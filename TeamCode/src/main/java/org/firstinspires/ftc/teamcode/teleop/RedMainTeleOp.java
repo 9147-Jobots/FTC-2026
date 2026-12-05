@@ -75,6 +75,7 @@ public class RedMainTeleOp extends LinearOpMode {
             telemetry.addData("Auto-Aim Control", "Hold Gamepad 1 Right Trigger to Auto-Aim & Shoot");
             telemetry.addData("Shooter Pre-Spin", "Hold Gamepad 1 Right Bumper to Pre-Spin Shooter");
             telemetry.addData("Intake Controls", "Hold Left Trigger (Forward), Hold Button Y (Reverse 50%)");
+            telemetry.addData("Odometry Reset", "Press Gamepad 1 D-Pad UP to reset odometry (9.2\", 132.3\", 0°)");
             telemetry.update();
 
             sleep(20);
@@ -85,6 +86,7 @@ public class RedMainTeleOp extends LinearOpMode {
         boolean autoAimActive = false;
         boolean shooterRampUpActive = false;
         boolean lastXPressed = false;
+        boolean lastDpadUpPressed = false;
 
         // Run until the end of the match (driver presses STOP)
         while (opModeIsActive()) {
@@ -119,6 +121,13 @@ public class RedMainTeleOp extends LinearOpMode {
                 drive.resetHeading();
             }
             lastXPressed = xPressed;
+
+            // Reset Odometry position to Red set pose (9.2", 132.3", 0°) on rising edge of Gamepad 1 D-Pad UP
+            boolean dpadUpPressed = gamepad1.dpad_up;
+            if (dpadUpPressed && !lastDpadUpPressed) {
+                odometry.resetPoseTo(9.2, 132.3, 0.0);
+            }
+            lastDpadUpPressed = dpadUpPressed;
 
             // One simple call automatically runs all active subsystems and scheduled commands
             CommandScheduler.getInstance().run();

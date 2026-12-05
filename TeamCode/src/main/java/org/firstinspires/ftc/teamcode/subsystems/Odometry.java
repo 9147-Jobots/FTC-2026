@@ -55,8 +55,22 @@ public class Odometry extends SubsystemBase {
         odometry.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
     }
 
+    /**
+     * Resets odometry position to specified coordinates (in inches and degrees).
+     */
     public void resetPoseTo(double xInches, double yInches, double headingDegrees) {
         odometry.setPosition(new Pose2D(DistanceUnit.INCH, xInches, yInches, AngleUnit.DEGREES, headingDegrees));
+    }
+
+    /**
+     * Resets odometry position to a specified Pose2D object.
+     *
+     * @param pose Target FTC Pose2D object
+     */
+    public void resetPoseTo(Pose2D pose) {
+        if (pose != null) {
+            odometry.setPosition(pose);
+        }
     }
 
     @Override
