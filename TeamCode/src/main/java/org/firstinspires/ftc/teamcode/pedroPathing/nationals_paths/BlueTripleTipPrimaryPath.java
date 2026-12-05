@@ -20,7 +20,7 @@ public class BlueTripleTipPrimaryPath {
     private final Pose shoot1p1 = poseFactory.of(84, 115, 90);
     private final Pose shoot1p2 = poseFactory.of(84, 128, 270);
     private final Pose flower1 = poseFactory.of(112.66, 94.65, 0);
-    private final Pose flowerExtract = poseFactory.of(127, 94.65, 0);
+    private final Pose flowerExtract = poseFactory.of(127, 92, 0);
     private final Pose flowerBack = poseFactory.of(112.66, 94.87, 0);
     private final Pose shooter2p1 = poseFactory.of(84, 128, 270);
     private final Pose park1 = poseFactory.of(123, 94.8726, 270);

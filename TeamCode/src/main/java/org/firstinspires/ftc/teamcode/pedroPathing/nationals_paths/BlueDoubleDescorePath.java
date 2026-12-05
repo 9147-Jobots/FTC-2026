@@ -14,7 +14,7 @@ public class BlueDoubleDescorePath {
 
     public final Pose start = poseFactory.of(80.4244, 132.1405, 270);
     private final Pose descore1p1 = poseFactory.of(112.4898, 94.873, 0);
-    private final Pose descore1Extract = poseFactory.of(127, 94, 0);
+    private final Pose descore1Extract = poseFactory.of(127, 92, 0);
     private final Pose descore1Back = poseFactory.of(112.6558, 94.6549, 0);
     private final Pose shootPrep1 = poseFactory.of(112.66, 107.7967, 90);
     private final Pose shootPrep2 = poseFactory.of(80.5, 124, 90);

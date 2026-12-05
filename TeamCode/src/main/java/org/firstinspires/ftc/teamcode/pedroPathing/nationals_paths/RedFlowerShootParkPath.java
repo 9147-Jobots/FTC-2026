@@ -17,7 +17,7 @@ public class RedFlowerShootParkPath {
     private final Pose descore1 = poseFactory.of(80.42, 111.6954, 270);
     private final Pose descore2 = poseFactory.of(112.4796, 111.8483, 270);
     private final Pose descore3 = poseFactory.of(112.4898, 94.873, 0);
-    private final Pose descoreExtract = poseFactory.of(127, 94.8288, 0);
+    private final Pose descoreExtract = poseFactory.of(127, 92, 0);
     private final Pose descorerBack = poseFactory.of(112.6558, 94.6549, 0);
     private final Pose shoot2Prep1 = poseFactory.of(112.2569, 120.0912, 270);
     private final Pose shootPrep2 = poseFactory.of(81.6141, 119.6844, 90);
